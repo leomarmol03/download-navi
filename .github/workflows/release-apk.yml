@@ -9,9 +9,6 @@ on:
 permissions:
   contents: read
 
-env:
-  BUILD_TOOLS_VERSION: '35.0.0'
-
 jobs:
   release-apk:
     runs-on: ubuntu-latest
@@ -35,23 +32,21 @@ jobs:
             echo "Android SDK not found at $SDK_ROOT" >&2
             exit 1
           fi
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
-          if [[ -z "$SDKMANAGER" ]]; then
-            echo "Android sdkmanager was not found under $SDK_ROOT/cmdline-tools" >&2
+          if [[ ! -f "$SDK_ROOT/platforms/android-33/android.jar" ]]; then
+            echo "Android SDK platform 33 is not preinstalled at $SDK_ROOT" >&2
             exit 1
           fi
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print 2>/dev/null | sort -V | tail -n1)"
+          if [[ -z "$APKSIGNER" ]]; then
+            echo "Android build-tools (apksigner) are not installed at $SDK_ROOT" >&2
+            exit 1
+          fi
+          BUILD_TOOLS_VERSION="$(basename "$(dirname "$APKSIGNER")")"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "BUILD_TOOLS_VERSION=$BUILD_TOOLS_VERSION" >> "$GITHUB_ENV"
+          echo "$(dirname "$APKSIGNER")" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          echo "$SDK_ROOT/build-tools/${BUILD_TOOLS_VERSION}" >> "$GITHUB_PATH"
 
-      - name: Install Android build tools
-        shell: bash
-        run: |
-          set -e
-          set +o pipefail
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-33" "build-tools;${BUILD_TOOLS_VERSION}"
 
       - name: Build release variant
         run: ./gradlew --no-daemon assembleRelease
