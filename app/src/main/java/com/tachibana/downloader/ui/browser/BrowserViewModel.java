@@ -131,7 +131,13 @@ public class BrowserViewModel extends AndroidViewModel
         settings.setDisplayZoomControls(false);
         settings.setGeolocationEnabled(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+            // Do not allow an HTTPS page to silently load insecure HTTP subresources.
+            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+            CookieManager.getInstance().setAcceptThirdPartyCookies(webView,
+                    pref.browserEnableCookies());
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            settings.setSafeBrowsingEnabled(true);
         }
 
         initUserAgent(settings);
@@ -171,7 +177,7 @@ public class BrowserViewModel extends AndroidViewModel
             requestHeaders.remove(HEADER_DNT);
 
         allowJavaScript(webView, pref.browserAllowJavaScript());
-        enableCookies(pref.browserEnableCookies());
+        enableCookies(webView, pref.browserEnableCookies());
         enableCaching(webView, pref.browserEnableCaching());
         allowPopupWindows(webView, pref.browserAllowPopupWindows());
         enableDesktopMode(webView, isDesktopMode);
@@ -212,9 +218,12 @@ public class BrowserViewModel extends AndroidViewModel
         }
     }
 
-    private void enableCookies(boolean enable)
+    private void enableCookies(@NonNull WebView webView, boolean enable)
     {
-        CookieManager.getInstance().setAcceptCookie(enable);
+        CookieManager manager = CookieManager.getInstance();
+        manager.setAcceptCookie(enable);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+            manager.setAcceptThirdPartyCookies(webView, enable);
         if (!enable)
             Utils.deleteCookies();
     }
@@ -384,23 +393,36 @@ public class BrowserViewModel extends AndroidViewModel
                                     String mimeType,
                                     long contentLength)
         {
-            downloadRequestEvent.onNext(new DownloadRequest(url));
+            downloadRequestEvent.onNext(makeDownloadRequest(url, userAgent));
         }
     };
+
+    DownloadRequest makeDownloadRequest(@NonNull String downloadUrl, String userAgent)
+    {
+        // WebView's cookie jar is scoped by URL. Snapshot it at capture time so the
+        // background downloader can use the same authenticated session after leaving the page.
+        String cookies = pref.browserEnableCookies() ? CookieManager.getInstance().getCookie(downloadUrl) : null;
+        return new DownloadRequest(downloadUrl, url.get(), userAgent, cookies);
+    }
 
     public static class DownloadRequest
     {
         private final String url;
+        private final String referer;
+        private final String userAgent;
+        private final String cookie;
 
-        private DownloadRequest(@NonNull String url)
+        private DownloadRequest(@NonNull String url, String referer, String userAgent, String cookie)
         {
             this.url = url;
+            this.referer = referer;
+            this.userAgent = userAgent;
+            this.cookie = cookie;
         }
 
-        @NonNull
-        public String getUrl()
-        {
-            return url;
-        }
+        @NonNull public String getUrl() { return url; }
+        public String getReferer() { return referer; }
+        public String getUserAgent() { return userAgent; }
+        public String getCookie() { return cookie; }
     }
 }

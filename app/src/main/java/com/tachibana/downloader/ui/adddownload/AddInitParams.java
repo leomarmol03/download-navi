@@ -34,7 +34,10 @@ public class AddInitParams implements Parcelable
     public String url;
     public String fileName;
     public String description;
+    public String referer;
     public String userAgent;
+    /** Session cookie copied from the browser when a download is captured. */
+    public String cookie;
     public Uri dirPath;
     @Nullable
     public Boolean unmeteredConnectionsOnly;
@@ -76,6 +79,8 @@ public class AddInitParams implements Parcelable
         if (uncompressArchiveVal != -1) {
             uncompressArchive = uncompressArchiveVal > 0;
         }
+        cookie = source.readString();
+        referer = source.readString();
     }
 
     @Override
@@ -113,10 +118,12 @@ public class AddInitParams implements Parcelable
             dest.writeInt(numPieces);
         }
         if (uncompressArchive == null) {
-            dest.writeByte((byte)-1);
+            dest.writeInt(-1);
         } else {
-            dest.writeByte((byte)(uncompressArchive ? 1 : 0));
+            dest.writeInt(uncompressArchive ? 1 : 0);
         }
+        dest.writeString(cookie);
+        dest.writeString(referer);
     }
 
     public static final Parcelable.Creator<AddInitParams> CREATOR =

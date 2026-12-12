@@ -155,7 +155,7 @@ public class BrowserActivity extends AppCompatActivity
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe((request) -> {
                     viewModel.stopLoading(webView);
-                    showAddDownloadDialog(request.getUrl());
+                    showAddDownloadDialog(request);
                 }));
     }
 
@@ -163,9 +163,20 @@ public class BrowserActivity extends AppCompatActivity
     {
         if (url == null)
             return;
+        showAddDownloadDialog(viewModel.makeDownloadRequest(url,
+                webView.getSettings().getUserAgentString()));
+    }
+
+    private void showAddDownloadDialog(BrowserViewModel.DownloadRequest request)
+    {
+        if (request == null || request.getUrl() == null)
+            return;
 
         AddInitParams initParams = new AddInitParams();
-        initParams.url = url;
+        initParams.url = request.getUrl();
+        initParams.userAgent = request.getUserAgent();
+        initParams.cookie = request.getCookie();
+        initParams.referer = request.getReferer();
 
         Intent i = new Intent(this, AddDownloadActivity.class);
         i.putExtra(AddDownloadActivity.TAG_INIT_PARAMS, initParams);

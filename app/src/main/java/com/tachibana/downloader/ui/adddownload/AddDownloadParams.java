@@ -43,6 +43,7 @@ public class AddDownloadParams extends BaseObservable
     private String etag;
     private String referer;
     private String userAgent;
+    private String cookie;
     private int numPieces = DownloadInfo.MIN_PIECES;
     private long totalBytes = -1;
     private boolean unmeteredConnectionsOnly;
@@ -164,6 +165,16 @@ public class AddDownloadParams extends BaseObservable
     public void setUserAgent(String userAgent)
     {
         this.userAgent = userAgent;
+    }
+
+    public String getCookie()
+    {
+        return cookie;
+    }
+
+    public void setCookie(String cookie)
+    {
+        this.cookie = cookie;
     }
 
     @Bindable

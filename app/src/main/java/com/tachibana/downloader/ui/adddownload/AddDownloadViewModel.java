@@ -157,6 +157,8 @@ public class AddDownloadViewModel extends AndroidViewModel
         params.setUserAgent(initParams.userAgent == null ?
                 getPrefUserAgent().userAgent :
                 initParams.userAgent);
+        params.setCookie(initParams.cookie);
+        params.setReferer(initParams.referer);
         params.setDirPath(initParams.dirPath == null ?
                 Uri.fromFile(new File(fs.getDefaultDownloadPath())) :
                 initParams.dirPath);
@@ -289,6 +291,10 @@ public class AddDownloadViewModel extends AndroidViewModel
                         String userAgent = viewModel.get().params.getUserAgent();
                         if (conn.getRequestProperty("User-Agent") == null && !TextUtils.isEmpty(userAgent)) {
                             conn.addRequestProperty("User-Agent", userAgent);
+                        }
+                        String cookie = viewModel.get().params.getCookie();
+                        if (conn.getRequestProperty("Cookie") == null && !TextUtils.isEmpty(cookie)) {
+                            conn.setRequestProperty("Cookie", cookie);
                         }
                     }
 
@@ -449,6 +455,9 @@ public class AddDownloadViewModel extends AndroidViewModel
         headers.add(new Header(info.id, "ETag", params.getEtag()));
         if (!TextUtils.isEmpty(params.getReferer())) {
             headers.add(new Header(info.id, "Referer", params.getReferer()));
+        }
+        if (!TextUtils.isEmpty(params.getCookie())) {
+            headers.add(new Header(info.id, "Cookie", params.getCookie()));
         }
 
         /* TODO: rewrite to WorkManager */
