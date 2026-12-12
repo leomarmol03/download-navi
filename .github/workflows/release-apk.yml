@@ -32,8 +32,9 @@ jobs:
             echo "Android SDK not found at $SDK_ROOT" >&2
             exit 1
           fi
-          if [[ ! -f "$SDK_ROOT/platforms/android-33/android.jar" ]]; then
-            echo "Android SDK platform 33 is not preinstalled at $SDK_ROOT" >&2
+          COMPILE_SDK="$(find "$SDK_ROOT/platforms" -mindepth 2 -maxdepth 2 -name android.jar -printf '%h\n' 2>/dev/null | sed 's#.*/android-##' | sort -V | tail -n1)"
+          if [[ -z "$COMPILE_SDK" ]]; then
+            echo "No Android SDK platform is preinstalled at $SDK_ROOT" >&2
             exit 1
           fi
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print 2>/dev/null | sort -V | tail -n1)"
@@ -44,12 +45,13 @@ jobs:
           BUILD_TOOLS_VERSION="$(basename "$(dirname "$APKSIGNER")")"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "BUILD_TOOLS_VERSION=$BUILD_TOOLS_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_COMPILE_SDK=$COMPILE_SDK" >> "$GITHUB_ENV"
           echo "$(dirname "$APKSIGNER")" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
 
       - name: Build release variant
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon -PandroidCompileSdk="$ANDROID_COMPILE_SDK" assembleRelease
 
       # The repository intentionally contains no signing credentials. Generate an
       # ephemeral release key so the delivered APK is installable, not debug-variant.
