@@ -32,7 +32,7 @@ jobs:
             echo "Android SDK not found at $SDK_ROOT" >&2
             exit 1
           fi
-          COMPILE_SDK="$(find "$SDK_ROOT/platforms" -mindepth 2 -maxdepth 2 -name android.jar -printf '%h\n' 2>/dev/null | sed 's#.*/android-##' | grep -E '^[0-9]+$' | sort -n | tail -n1)"
+          COMPILE_SDK="$(find "$SDK_ROOT/platforms" -mindepth 2 -maxdepth 2 -name android.jar -printf '%h\n' 2>/dev/null | sed 's#.*/android-##' | grep -E '^[0-9]+$' | awk '$1 <= 33' | sort -n | tail -n1)"
           if [[ -z "$COMPILE_SDK" ]]; then
             echo "No Android SDK platform is preinstalled at $SDK_ROOT" >&2
             exit 1
