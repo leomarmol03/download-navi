@@ -51,7 +51,18 @@ jobs:
 
 
       - name: Build release variant
-        run: ./gradlew --no-daemon -PandroidCompileSdk="$ANDROID_COMPILE_SDK" assembleRelease
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon --stacktrace --console=plain \\
+            -PandroidCompileSdk="$ANDROID_COMPILE_SDK" assembleRelease \\
+            > "$RUNNER_TEMP/gradle-release.log" 2>&1
+          build_status=$?
+          cat "$RUNNER_TEMP/gradle-release.log"
+          if [[ $build_status -ne 0 ]]; then
+            echo "::error title=Release build failed::$(grep -E '(^|: )(error|What went wrong|Could not|Execution failed|FAILURE:|Caused by:)' "$RUNNER_TEMP/gradle-release.log" | tail -n 12 | tr '\\n' ' ' | cut -c1-4000)"
+          fi
+          exit "$build_status"
 
       # The repository intentionally contains no signing credentials. Generate an
       # ephemeral release key so the delivered APK is installable, not debug-variant.
