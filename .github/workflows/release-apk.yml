@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 11
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '11'
@@ -44,28 +44,26 @@ jobs:
           fi
           BUILD_TOOLS_VERSION="$(basename "$(dirname "$APKSIGNER")")"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "BUILD_TOOLS_VERSION=$BUILD_TOOLS_VERSION" >> "$GITHUB_ENV"
           echo "ANDROID_COMPILE_SDK=$COMPILE_SDK" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS_VERSION=$BUILD_TOOLS_VERSION" >> "$GITHUB_ENV"
           echo "$(dirname "$APKSIGNER")" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-
 
       - name: Build release variant
         shell: bash
         run: |
           set +e
-          ./gradlew --no-daemon --stacktrace --console=plain \\
-            -PandroidCompileSdk="$ANDROID_COMPILE_SDK" assembleRelease \\
-            > "$RUNNER_TEMP/gradle-release.log" 2>&1
+          ./gradlew --no-daemon --stacktrace --console=plain -PandroidCompileSdk="$ANDROID_COMPILE_SDK" assembleRelease > "$RUNNER_TEMP/gradle-release.log" 2>&1
           build_status=$?
           cat "$RUNNER_TEMP/gradle-release.log"
           if [[ $build_status -ne 0 ]]; then
-            echo "::error title=Release build failed::$(grep -E '(^|: )(error|What went wrong|Could not|Execution failed|FAILURE:|Caused by:)' "$RUNNER_TEMP/gradle-release.log" | tail -n 12 | tr '\\n' ' ' | cut -c1-4000)"
+            errors="$(grep -E 'error:|What went wrong:|Could not|Execution failed|FAILURE:|Caused by:' "$RUNNER_TEMP/gradle-release.log" | tail -n 12 | tr '\n' ' ' | cut -c1-4000)"
+            echo "::error title=Release build failed::$errors"
           fi
           exit "$build_status"
 
-      # The repository intentionally contains no signing credentials. Generate an
-      # ephemeral release key so the delivered APK is installable, not debug-variant.
+      # No signing secrets are stored in this repository. The generated key makes
+      # this one-off APK installable; it is not suitable for signing future updates.
       - name: Sign release APK
         shell: bash
         run: |
