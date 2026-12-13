@@ -34,7 +34,6 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -42,7 +41,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * only published after aria2 exits successfully and the resulting length has been checked. SAF
  * destinations are written through the app's persisted document-tree grant after completion.
  */
-final class Aria2DownloadThread implements Callable<DownloadResult> {
+final class Aria2DownloadThread implements DownloadThread {
     private static final String TAG = "Aria2DownloadThread";
     private final Context context;
     private final UUID id;
@@ -67,17 +66,20 @@ final class Aria2DownloadThread implements Callable<DownloadResult> {
         this.onBeforeFinished = onBeforeFinished;
     }
 
-    void requestPause() {
+    @Override
+    public void requestPause() {
         pauseRequested.set(true);
         stopProcess();
     }
 
-    void requestStop() {
+    @Override
+    public void requestStop() {
         stopRequested.set(true);
         stopProcess();
     }
 
-    boolean isRunning() { return running; }
+    @Override
+    public boolean isRunning() { return running; }
 
     private void stopProcess() {
         Process active = process;
