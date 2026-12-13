@@ -20,7 +20,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '11'
+          java-version: '17'
           cache: gradle
 
       - name: Configure Android SDK
@@ -50,7 +50,7 @@ jobs:
           install_status=$?
           cat "$RUNNER_TEMP/sdkmanager.log"
           if [[ $install_status -ne 0 ]]; then
-            errors="$(grep -E 'Error|Exception|failed|Failed|not found|Warning' "$RUNNER_TEMP/sdkmanager.log" | tail -n 10 | tr '\n' ' ' | cut -c1-3000)"
+            errors="$(tail -n 20 "$RUNNER_TEMP/sdkmanager.log" | tr '\n' ' ' | cut -c1-3000)"
             echo "::error title=Android SDK install failed::$errors"
           fi
           exit "$install_status"
