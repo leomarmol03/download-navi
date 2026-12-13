@@ -77,8 +77,18 @@ jobs:
         shell: bash
         run: |
           set +e
-          ./gradlew --no-daemon --stacktrace --console=plain assembleRelease > "$RUNNER_TEMP/gradle-release.log" 2>&1
-          build_status=$?
+          build_status=1
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --max-workers=2 --stacktrace --console=plain assembleRelease > "$RUNNER_TEMP/gradle-release.log" 2>&1
+            build_status=$?
+            if [[ $build_status -eq 0 ]]; then
+              break
+            fi
+            if ! grep -qE '429|Too Many Requests|timed out|Temporary failure' "$RUNNER_TEMP/gradle-release.log" || [[ $attempt -eq 3 ]]; then
+              break
+            fi
+            sleep $((attempt * 15))
+          done
           cat "$RUNNER_TEMP/gradle-release.log"
           if [[ $build_status -ne 0 ]]; then
             errors="$(tail -n 50 "$RUNNER_TEMP/gradle-release.log" | tr '\n' ' ' | cut -c1-4000)"
