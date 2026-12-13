@@ -32,13 +32,37 @@ jobs:
             echo "Android SDK not found at $SDK_ROOT" >&2
             exit 1
           fi
-          COMPILE_SDK="$(find "$SDK_ROOT/platforms" -mindepth 2 -maxdepth 2 -name android.jar -printf '%h\n' 2>/dev/null | sed 's#.*/android-##' | grep -E '^[0-9]+$' | awk '$1 <= 33' | sort -n | tail -n1)"
-          if [[ -z "$COMPILE_SDK" ]]; then
-            echo "No Android SDK platform is preinstalled at $SDK_ROOT" >&2
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [[ -z "$SDKMANAGER" ]]; then
+            echo "Android sdkmanager was not found under $SDK_ROOT/cmdline-tools" >&2
             exit 1
           fi
-          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print 2>/dev/null | while read -r path; do version="$(basename "$(dirname "$path")")"; [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] && echo "$path"; done | sort -V | tail -n1)"
-          if [[ -z "$APKSIGNER" ]]; then
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Install Android SDK 33
+        shell: bash
+        run: |
+          set +e
+          set +o pipefail
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-33" "build-tools;33.0.2" > "$RUNNER_TEMP/sdkmanager.log" 2>&1
+          install_status=$?
+          cat "$RUNNER_TEMP/sdkmanager.log"
+          if [[ $install_status -ne 0 ]]; then
+            errors="$(grep -E 'Error|Exception|failed|Failed|not found|Warning' "$RUNNER_TEMP/sdkmanager.log" | tail -n 10 | tr '\n' ' ' | cut -c1-3000)"
+            echo "::error title=Android SDK install failed::$errors"
+          fi
+          exit "$install_status"
+
+      - name: Select Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="$ANDROID_HOME"
+          COMPILE_SDK="33"
+          APKSIGNER="$SDK_ROOT/build-tools/33.0.2/apksigner"
+          if [[ ! -x "$APKSIGNER" ]]; then
             echo "Android build-tools (apksigner) are not installed at $SDK_ROOT" >&2
             exit 1
           fi
