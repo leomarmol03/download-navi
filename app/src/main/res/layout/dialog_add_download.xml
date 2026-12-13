@@ -131,6 +131,55 @@
                 app:fileSize="@{viewModel.params.storageFreeSpace}"
                 app:formatFileSize="@{@string/storage_free_space}" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/download_engine"
+                style="@style/TitleText" />
+
+            <Spinner
+                android:id="@+id/download_engine_select"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:entries="@array/download_engines"
+                android:layout_marginBottom="12dp" />
+
+            <LinearLayout
+                android:id="@+id/aria2_options_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="@{viewModel.params.downloadEngine == 1 ? View.VISIBLE : View.GONE}">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:hint="@string/aria2_connections">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/aria2_connections"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="@={viewModel.params.aria2Connections}" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:hint="@string/aria2_speed_limit">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/aria2_speed_limit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="@={viewModel.params.aria2MaxSpeedKib}" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/after_fetch_layout"
                 android:layout_width="match_parent"
@@ -258,12 +307,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/download_pieces_number_title"
+                        android:visibility="@{viewModel.params.downloadEngine == 0 ? View.VISIBLE : View.GONE}"
                         style="@style/TitleText"/>
 
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="16dp">
+                        android:layout_marginBottom="16dp"
+                        android:visibility="@{viewModel.params.downloadEngine == 0 ? View.VISIBLE : View.GONE}">
 
                         <androidx.appcompat.widget.AppCompatSeekBar
                             android:id="@+id/pieces_number_select"

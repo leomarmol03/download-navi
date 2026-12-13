@@ -6,6 +6,12 @@
         android:title="@string/pref_save_downloads_in_title"
         android:persistent="false" />
 
+    <Preference
+        android:key="@string/pref_key_update_aria2"
+        android:title="@string/pref_update_aria2_title"
+        android:summary="@string/pref_update_aria2_summary"
+        android:persistent="false" />
+
     <SwitchPreferenceCompat
         android:key="@string/pref_key_delete_file_if_error"
         android:title="@string/pref_delete_file_if_error_title"

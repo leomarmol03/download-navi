@@ -48,6 +48,7 @@ import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat;
 import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.model.data.StatusCode;
 import com.tachibana.downloader.core.model.data.entity.DownloadPiece;
+import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.utils.DateUtils;
 import com.tachibana.downloader.core.utils.MimeTypeUtils;
 import com.tachibana.downloader.core.utils.Utils;
@@ -255,13 +256,17 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
                 } else {
                     progressBar.setIndeterminate(true);
                 }
-                status.setText(context.getString(R.string.download_queued_progress_template,
+                CharSequence progress = context.getString(R.string.download_queued_progress_template,
                         Formatter.formatFileSize(context, downloadedBytes),
                         (item.info.totalBytes == -1 ? context.getString(R.string.not_available) :
                                 Formatter.formatFileSize(context, item.info.totalBytes)),
                         (ETA == -1 ? Utils.INFINITY_SYMBOL :
                                 DateUtils.formatElapsedTime(context, ETA)),
-                        Formatter.formatFileSize(context, speed)));
+                        Formatter.formatFileSize(context, speed));
+                if (item.info.downloadEngine == DownloadInfo.ENGINE_ARIA2)
+                    progress = context.getString(R.string.download_engine_progress_template,
+                            context.getString(R.string.engine_aria2), progress);
+                status.setText(progress);
             } else {
                 String statusStr = "";
                 switch (item.info.statusCode) {

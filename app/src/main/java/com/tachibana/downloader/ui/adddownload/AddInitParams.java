@@ -49,6 +49,12 @@ public class AddInitParams implements Parcelable
     public Integer numPieces;
     @Nullable
     public Boolean uncompressArchive;
+    @Nullable
+    public Integer downloadEngine;
+    @Nullable
+    public Integer aria2Connections;
+    @Nullable
+    public Integer aria2MaxSpeedKib;
 
     public AddInitParams() {}
 
@@ -81,6 +87,12 @@ public class AddInitParams implements Parcelable
         }
         cookie = source.readString();
         referer = source.readString();
+        int engine = source.readInt();
+        if (engine >= 0) downloadEngine = engine;
+        int connections = source.readInt();
+        if (connections >= 0) aria2Connections = connections;
+        int speed = source.readInt();
+        if (speed >= 0) aria2MaxSpeedKib = speed;
     }
 
     @Override
@@ -124,6 +136,9 @@ public class AddInitParams implements Parcelable
         }
         dest.writeString(cookie);
         dest.writeString(referer);
+        dest.writeInt(downloadEngine == null ? -1 : downloadEngine);
+        dest.writeInt(aria2Connections == null ? -1 : aria2Connections);
+        dest.writeInt(aria2MaxSpeedKib == null ? -1 : aria2MaxSpeedKib);
     }
 
     public static final Parcelable.Creator<AddInitParams> CREATOR =

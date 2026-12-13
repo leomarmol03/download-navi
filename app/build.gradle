@@ -16,6 +16,9 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled true
+        ndk {
+            abiFilters 'armeabi-v7a'
+        }
 
         javaCompileOptions {
             annotationProcessorOptions {

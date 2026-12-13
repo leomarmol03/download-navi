@@ -52,6 +52,9 @@ public class AddDownloadParams extends BaseObservable
     private boolean replaceFile;
     private String checksum;
     private boolean uncompressArchive;
+    private int downloadEngine = DownloadInfo.ENGINE_STANDARD;
+    private String aria2Connections = String.valueOf(DownloadInfo.DEFAULT_ARIA2_CONNECTIONS);
+    private String aria2MaxSpeedKib = "0";
 
     @Bindable
     public String getUrl()
@@ -267,6 +270,46 @@ public class AddDownloadParams extends BaseObservable
     public void setUncompressArchive(boolean uncompressArchive) {
         this.uncompressArchive = uncompressArchive;
         notifyPropertyChanged(BR.uncompressArchive);
+    }
+
+    @Bindable
+    public int getDownloadEngine() { return downloadEngine; }
+
+    public void setDownloadEngine(int downloadEngine) {
+        this.downloadEngine = downloadEngine;
+        notifyPropertyChanged(BR.downloadEngine);
+    }
+
+    @Bindable
+    public String getAria2Connections() { return aria2Connections; }
+
+    public void setAria2Connections(String aria2Connections) {
+        this.aria2Connections = aria2Connections;
+        notifyPropertyChanged(BR.aria2Connections);
+    }
+
+    public int getAria2ConnectionsValue() {
+        try {
+            return Math.max(1, Math.min(16, Integer.parseInt(aria2Connections)));
+        } catch (NumberFormatException e) {
+            return DownloadInfo.DEFAULT_ARIA2_CONNECTIONS;
+        }
+    }
+
+    @Bindable
+    public String getAria2MaxSpeedKib() { return aria2MaxSpeedKib; }
+
+    public void setAria2MaxSpeedKib(String aria2MaxSpeedKib) {
+        this.aria2MaxSpeedKib = aria2MaxSpeedKib;
+        notifyPropertyChanged(BR.aria2MaxSpeedKib);
+    }
+
+    public int getAria2MaxSpeedKibValue() {
+        try {
+            return Math.max(0, Integer.parseInt(aria2MaxSpeedKib));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     @Override

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="download_engines">
+        <item>@string/engine_standard</item>
+        <item>@string/engine_aria2</item>
+    </string-array>
+</resources>

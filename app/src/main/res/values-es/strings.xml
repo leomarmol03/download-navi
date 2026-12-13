@@ -96,6 +96,20 @@
     <string name="unable_to_create_file">No se pudo crear el archivo. Intenta seleccionar otra carpeta</string>
     <string name="partial_download_not_supported">Esta descarga no admite la pausa y la descarga por partes</string>
     <string name="download_pieces_number_title">Número de partes</string>
+    <string name="download_engine">Motor de descarga</string>
+    <string name="engine_standard">Motor integrado</string>
+    <string name="engine_aria2">aria2</string>
+    <string name="download_engine_progress_template">%1$s · %2$s</string>
+    <string name="aria2_connections">Conexiones de aria2 (1–16)</string>
+    <string name="aria2_speed_limit">Límite de velocidad aria2 (KiB/s, 0 = sin límite)</string>
+    <string name="aria2_missing_binary">aria2 no está disponible para la arquitectura de este dispositivo</string>
+    <string name="aria2_native_error">No se pudo iniciar aria2. Revisa la descarga y el espacio disponible.</string>
+    <string name="pref_key_update_aria2">update_aria2_binary</string>
+    <string name="pref_update_aria2_title">Actualizar binario aria2 (ARMv7)</string>
+    <string name="pref_update_aria2_summary">Descarga la versión oficial verificada para Android; el archivo ocupa unos 90 MB.</string>
+    <string name="pref_update_aria2_running">Comprobando y descargando aria2…</string>
+    <string name="pref_update_aria2_done">aria2 actualizado a %1$s</string>
+    <string name="pref_update_aria2_failed">No se pudo actualizar aria2: %1$s</string>
     <string name="download_description">Descripción</string>
     <string name="select_folder_to_save">Seleccionar carpeta para guardar</string>
     <string name="path">Ruta</string>

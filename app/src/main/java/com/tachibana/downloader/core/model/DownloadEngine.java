@@ -312,9 +312,8 @@ public class DownloadEngine {
         if (task != null && task.isRunning())
             return;
 
-        task = new DownloadThreadImpl(id, repo, pref, fs,
-                SystemFacadeHelper.getSystemFacade(appContext),
-                this::onBeforeFinished);
+        task = new DownloadThreadFactory(appContext, id, repo, pref, fs,
+                SystemFacadeHelper.getSystemFacade(appContext), this::onBeforeFinished);
         activeDownloads.put(id, task);
         disposables.add(Observable.fromCallable(task)
                 .subscribeOn(Schedulers.io())

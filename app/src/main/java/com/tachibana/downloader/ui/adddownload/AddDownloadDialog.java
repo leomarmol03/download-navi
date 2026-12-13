@@ -313,6 +313,10 @@ public class AddDownloadDialog extends DialogFragment {
                                     viewModel.params.isUncompressArchive())
                             .apply();
                     break;
+                case BR.downloadEngine:
+                    localPref.edit().putInt("default_download_engine",
+                            viewModel.params.getDownloadEngine()).apply();
+                    break;
             }
         }
     };
@@ -395,6 +399,18 @@ public class AddDownloadDialog extends DialogFragment {
 
     private void initLayoutView()
     {
+        binding.downloadEngineSelect.setSelection(viewModel.params.getDownloadEngine());
+        binding.downloadEngineSelect.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                viewModel.params.setDownloadEngine(position == 1 ?
+                        com.tachibana.downloader.core.model.data.entity.DownloadInfo.ENGINE_ARIA2 :
+                        com.tachibana.downloader.core.model.data.entity.DownloadInfo.ENGINE_STANDARD);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) { }
+        });
         binding.expansionHeader.setOnClickListener((View view) -> {
             binding.advancedLayout.toggle();
             binding.expansionHeader.toggleExpand();

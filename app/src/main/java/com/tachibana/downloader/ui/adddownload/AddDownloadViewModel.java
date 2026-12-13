@@ -159,6 +159,12 @@ public class AddDownloadViewModel extends AndroidViewModel
                 initParams.userAgent);
         params.setCookie(initParams.cookie);
         params.setReferer(initParams.referer);
+        if (initParams.downloadEngine != null)
+            params.setDownloadEngine(initParams.downloadEngine);
+        if (initParams.aria2Connections != null)
+            params.setAria2Connections(String.valueOf(initParams.aria2Connections));
+        if (initParams.aria2MaxSpeedKib != null)
+            params.setAria2MaxSpeedKib(String.valueOf(initParams.aria2MaxSpeedKib));
         params.setDirPath(initParams.dirPath == null ?
                 Uri.fromFile(new File(fs.getDefaultDownloadPath())) :
                 initParams.dirPath);
@@ -520,6 +526,9 @@ public class AddDownloadViewModel extends AndroidViewModel
         info.retry = params.isRetry();
         info.userAgent = params.getUserAgent();
         info.uncompressArchive = params.isUncompressArchive();
+        info.downloadEngine = params.getDownloadEngine();
+        info.aria2Connections = params.getAria2ConnectionsValue();
+        info.aria2MaxSpeedKib = params.getAria2MaxSpeedKibValue();
 
         String checksum = params.getChecksum();
         if (isChecksumValid(checksum))

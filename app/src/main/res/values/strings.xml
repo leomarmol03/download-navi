@@ -101,6 +101,20 @@
     <string name="unable_to_create_file">Unable to create file. Please try to select another folder</string>
     <string name="partial_download_not_supported">This download doesn\'t support pause and downloading by pieces</string>
     <string name="download_pieces_number_title">Number of pieces</string>
+    <string name="download_engine">Download engine</string>
+    <string name="engine_standard">Built-in engine</string>
+    <string name="engine_aria2">aria2</string>
+    <string name="download_engine_progress_template">%1$s · %2$s</string>
+    <string name="aria2_connections">aria2 connections (1–16)</string>
+    <string name="aria2_speed_limit">aria2 speed limit (KiB/s, 0 = unlimited)</string>
+    <string name="aria2_missing_binary">aria2 is not available for this device architecture</string>
+    <string name="aria2_native_error">aria2 could not start. Check the download details and available storage.</string>
+    <string name="pref_key_update_aria2">update_aria2_binary</string>
+    <string name="pref_update_aria2_title">Update aria2 binary (ARMv7)</string>
+    <string name="pref_update_aria2_summary">Downloads the verified upstream Android release; the archive is about 90 MB.</string>
+    <string name="pref_update_aria2_running">Checking and downloading aria2…</string>
+    <string name="pref_update_aria2_done">aria2 updated to %1$s</string>
+    <string name="pref_update_aria2_failed">Could not update aria2: %1$s</string>
     <string name="download_description">Description</string>
     <string name="select_folder_to_save">Select the folder to save</string>
     <string name="path">Path</string>

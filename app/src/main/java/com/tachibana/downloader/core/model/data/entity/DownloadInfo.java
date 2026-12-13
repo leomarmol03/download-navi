@@ -50,6 +50,9 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
     public static final int MIN_PIECES = 1;
     /* Recommended max number of pieces */
     public static final int MAX_PIECES = 256;
+    public static final int ENGINE_STANDARD = 0;
+    public static final int ENGINE_ARIA2 = 1;
+    public static final int DEFAULT_ARIA2_CONNECTIONS = 8;
     /*
      * This download is visible but only shows in the notifications
      * while it's in progress
@@ -112,6 +115,11 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
     /* MD5, SHA-256 */
     public String checksum;
     public boolean uncompressArchive = false;
+    /** Selected transfer backend: ENGINE_STANDARD or ENGINE_ARIA2. */
+    public int downloadEngine = ENGINE_STANDARD;
+    public int aria2Connections = DEFAULT_ARIA2_CONNECTIONS;
+    /** KiB per second; zero means unlimited. */
+    public int aria2MaxSpeedKib = 0;
 
     public DownloadInfo(@NonNull Uri dirPath,
                         @NonNull String url,
@@ -147,6 +155,9 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         checksum = other.checksum;
         uncompressArchive = other.uncompressArchive;
         partialSupport = other.partialSupport;
+        downloadEngine = other.downloadEngine;
+        aria2Connections = other.aria2Connections;
+        aria2MaxSpeedKib = other.aria2MaxSpeedKib;
     }
 
     @Ignore
@@ -174,6 +185,9 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         checksum = source.readString();
         uncompressArchive = source.readByte() > 0;
         partialSupport = source.readByte() > 0;
+        downloadEngine = source.readInt();
+        aria2Connections = source.readInt();
+        aria2MaxSpeedKib = source.readInt();
     }
 
     @Override
@@ -207,6 +221,9 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         dest.writeString(checksum);
         dest.writeByte((byte)(uncompressArchive ? 1 : 0));
         dest.writeByte((byte)(partialSupport ? 1 : 0));
+        dest.writeInt(downloadEngine);
+        dest.writeInt(aria2Connections);
+        dest.writeInt(aria2MaxSpeedKib);
     }
 
     public static final Parcelable.Creator<DownloadInfo> CREATOR = new Parcelable.Creator<>()

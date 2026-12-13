@@ -32,6 +32,7 @@ import androidx.preference.SwitchPreferenceCompat;
 
 import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.RepositoryHelper;
+import com.tachibana.downloader.core.model.Aria2BinaryManager;
 import com.tachibana.downloader.core.settings.SettingsRepository;
 import com.tachibana.downloader.core.system.FileSystemContracts;
 import com.tachibana.downloader.core.system.FileSystemFacade;
@@ -69,6 +70,25 @@ public class StorageSettingsFragment extends PreferenceFragmentCompat
         Context context = getActivity().getApplicationContext();
         pref = RepositoryHelper.getSettingsRepository(context);
         fs = SystemFacadeHelper.getFileSystemFacade(context);
+
+        Preference updateAria2 = findPreference(getString(R.string.pref_key_update_aria2));
+        if (updateAria2 != null) {
+            updateAria2.setOnPreferenceClickListener(preference -> {
+                preference.setEnabled(false);
+                preference.setSummary(R.string.pref_update_aria2_running);
+                Aria2BinaryManager.update(context, (version, error) -> {
+                    preference.setEnabled(true);
+                    if (error == null) {
+                        preference.setSummary(getString(R.string.pref_update_aria2_done, version));
+                    } else {
+                        preference.setSummary(getString(R.string.pref_update_aria2_failed,
+                                error.getLocalizedMessage() == null ? error.getClass().getSimpleName() :
+                                        error.getLocalizedMessage()));
+                    }
+                });
+                return true;
+            });
+        }
 
         String keySaveDownloadsIn = getString(R.string.pref_key_save_downloads_in);
         Preference saveDownloadsIn = findPreference(keySaveDownloadsIn);

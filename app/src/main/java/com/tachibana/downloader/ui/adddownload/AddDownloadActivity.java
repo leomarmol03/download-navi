@@ -162,6 +162,10 @@ public class AddDownloadActivity extends AppCompatActivity
                     false
             );
         }
+        if (params.downloadEngine == null) {
+            params.downloadEngine = localPref.getInt("default_download_engine",
+                    DownloadInfo.ENGINE_STANDARD);
+        }
     }
 
     private String getUrlFromIntent()
