@@ -272,8 +272,8 @@ final class Aria2DownloadThread implements Callable<DownloadResult> {
             if (header.name == null || header.value == null || header.value.isEmpty()) continue;
             String name = header.name.trim();
             String lowerName = name.toLowerCase(java.util.Locale.ROOT);
-            if (name.isEmpty() || name.indexOf('\\r') >= 0 || name.indexOf('\\n') >= 0 ||
-                    header.value.indexOf('\\r') >= 0 || header.value.indexOf('\\n') >= 0 ||
+            if (name.isEmpty() || name.indexOf('\r') >= 0 || name.indexOf('\n') >= 0 ||
+                    header.value.indexOf('\r') >= 0 || header.value.indexOf('\n') >= 0 ||
                     "host".equals(lowerName) || "content-length".equals(lowerName) ||
                     "connection".equals(lowerName) || "transfer-encoding".equals(lowerName) ||
                     "user-agent".equals(lowerName) || "range".equals(lowerName)) continue;
