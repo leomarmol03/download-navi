@@ -38,6 +38,7 @@ import androidx.core.app.NotificationCompat;
 import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.DownloadNotifier;
 import com.tachibana.downloader.core.RepositoryHelper;
+import com.tachibana.downloader.core.log.AppLog;
 import com.tachibana.downloader.core.model.ChangeableParams;
 import com.tachibana.downloader.core.model.DownloadEngine;
 import com.tachibana.downloader.core.model.DownloadEngineListener;
@@ -175,6 +176,9 @@ public class DownloadService extends Service
     {
         super.onStartCommand(intent, flags, startId);
 
+        AppLog.i(TAG, "onStartCommand action=" +
+                (intent != null ? intent.getAction() : "null"));
+
         /* The first start */
         if (!isAlreadyRunning) {
             isAlreadyRunning = true;
@@ -196,8 +200,10 @@ public class DownloadService extends Service
                     return START_NOT_STICKY;
                 case ACTION_RUN_DOWNLOAD:
                     id = (UUID)intent.getSerializableExtra(TAG_DOWNLOAD_ID);
-                    if (id != null && engine != null)
+                    if (id != null && engine != null) {
+                        AppLog.i(TAG, "run download id=" + id);
                         engine.doRunDownload(id);
+                    }
                     break;
                 case ACTION_CHANGE_PARAMS:
                     id = (UUID)intent.getSerializableExtra(TAG_DOWNLOAD_ID);
@@ -223,8 +229,10 @@ public class DownloadService extends Service
                     break;
                 case NotificationReceiver.NOTIFY_ACTION_PAUSE_RESUME:
                     id = (UUID)intent.getSerializableExtra(NotificationReceiver.TAG_ID);
-                    if (id != null && engine != null)
+                    if (id != null && engine != null) {
+                        AppLog.i(TAG, "pause/resume action id=" + id);
                         engine.pauseResumeDownload(id);
+                    }
                     break;
             }
         }

@@ -73,4 +73,17 @@
 
     <string name="pref_key_ask_disable_battery_optimization" translatable="false">pref_key_ask_disable_battery_optimization</string>
     <string name="pref_key_ask_notification_permission" translatable="false">pref_key_ask_notification_permission</string>
+
+    <!-- aria2 settings -->
+    <string name="pref_key_download_engine" translatable="false">pref_key_download_engine</string>
+    <string name="pref_key_aria2_split" translatable="false">pref_key_aria2_split</string>
+    <string name="pref_key_aria2_max_connection_per_server" translatable="false">pref_key_aria2_max_connection_per_server</string>
+    <string name="pref_key_aria2_min_split_size" translatable="false">pref_key_aria2_min_split_size</string>
+    <string name="pref_key_aria2_file_allocation" translatable="false">pref_key_aria2_file_allocation</string>
+    <string name="pref_key_aria2_continue" translatable="false">pref_key_aria2_continue</string>
+    <string name="pref_key_aria2_check_integrity" translatable="false">pref_key_aria2_check_integrity</string>
+    <string name="pref_key_aria2_custom_options" translatable="false">pref_key_aria2_custom_options</string>
+    <string name="pref_key_aria2_update_binary" translatable="false">pref_key_aria2_update_binary</string>
+    <string name="pref_key_aria2_reset_binary" translatable="false">pref_key_aria2_reset_binary</string>
+    <string name="pref_key_all_files_access" translatable="false">pref_key_all_files_access</string>
 </resources>

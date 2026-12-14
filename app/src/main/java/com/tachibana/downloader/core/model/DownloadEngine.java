@@ -35,9 +35,12 @@ import androidx.work.WorkManager;
 import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.DownloadNotifier;
 import com.tachibana.downloader.core.archive.ArchiveExtractor;
+import com.tachibana.downloader.core.aria2.Aria2Binary;
+import com.tachibana.downloader.core.aria2.Aria2Daemon;
 import com.tachibana.downloader.core.exception.UnknownArchiveFormatException;
 import com.tachibana.downloader.core.RepositoryHelper;
 import com.tachibana.downloader.core.exception.FileAlreadyExistsException;
+import com.tachibana.downloader.core.log.AppLog;
 import com.tachibana.downloader.core.model.data.StatusCode;
 import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.settings.SettingsRepository;
@@ -54,6 +57,7 @@ import com.tachibana.downloader.receiver.PowerReceiver;
 import com.tachibana.downloader.service.DeleteDownloadsWorker;
 import com.tachibana.downloader.service.DownloadService;
 
+import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -152,12 +156,27 @@ public class DownloadEngine {
                 .observeOn(AndroidSchedulers.mainThread())
                 .filter((info) -> info != null)
                 .subscribe((info) -> {
+                            AppLog.i(TAG, "pauseResume id=" + id + " status=" + info.statusCode +
+                                    " active=" + (activeDownloads.get(id) != null));
                             if (StatusCode.isStatusStoppedOrPaused(info.statusCode)) {
+                                AppLog.i(TAG, "resume requested id=" + id);
                                 runDownload(info);
                             } else {
                                 DownloadThread task = activeDownloads.get(id);
-                                if (task != null && !duringChange.containsKey(id))
+                                if (task != null && !duringChange.containsKey(id)) {
+                                    AppLog.i(TAG, "pause active id=" + id);
                                     task.requestPause();
+                                } else if (!duringChange.containsKey(id)) {
+                                    AppLog.i(TAG, "pause queued id=" + id);
+                                    DownloadScheduler.undone(appContext, info);
+                                    queue.remove(id);
+                                    info.statusCode = StatusCode.STATUS_PAUSED;
+                                    info.statusMsg = appContext.getString(R.string.pause);
+                                    disposables.add(Observable.fromCallable(() -> {
+                                        repo.updateInfo(info, false, false);
+                                        return true;
+                                    }).subscribeOn(Schedulers.io()).subscribe());
+                                }
                             }
                         },
                         (Throwable t) -> {
@@ -304,6 +323,7 @@ public class DownloadEngine {
             return;
 
         if (isMaxActiveDownloads()) {
+            AppLog.i(TAG, "queue id=" + id + " (max active reached)");
             queue.push(id);
             return;
         }
@@ -312,7 +332,8 @@ public class DownloadEngine {
         if (task != null && task.isRunning())
             return;
 
-        task = new DownloadThreadImpl(id, repo, pref, fs,
+        AppLog.i(TAG, "start id=" + id);
+        task = new DownloadThreadImpl(appContext, id, repo, pref, fs,
                 SystemFacadeHelper.getSystemFacade(appContext),
                 this::onBeforeFinished);
         activeDownloads.put(id, task);
@@ -335,13 +356,35 @@ public class DownloadEngine {
             return;
 
         DownloadScheduler.undone(appContext, info);
-        repo.deleteInfo(info, withFile);
 
         DownloadThread task = activeDownloads.get(info.id);
         if (task != null)
             task.requestStop();
-        else if (checkNoDownloads())
+        else
+            cleanupAria2(info.id);
+
+        repo.deleteInfo(info, withFile);
+
+        if (task == null && checkNoDownloads())
             notifyListeners(DownloadEngineListener::onDownloadsCompleted);
+    }
+
+    private void cleanupAria2(@NonNull UUID id)
+    {
+        try {
+            Aria2Daemon.getInstance(appContext).removeGid(id);
+            File tmp = new File(Aria2Binary.getTempRoot(appContext), id.toString());
+            File[] files = tmp.listFiles();
+            if (files != null) {
+                for (File f : files)
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+        } catch (Throwable e) {
+            Log.w(TAG, "Unable to clean aria2 temp files: " + e.getMessage());
+        }
     }
 
     private void runDeleteDownloadsWorker(String[] idList, boolean withFile) {
@@ -375,6 +418,7 @@ public class DownloadEngine {
     }
 
     private void applyParams(UUID id, ChangeableParams params, boolean runAfter) {
+        cleanupAria2(id);
         disposables.add(repo.getInfoByIdSingle(id)
                 .subscribeOn(Schedulers.io())
                 .subscribe((info) -> {
@@ -478,6 +522,7 @@ public class DownloadEngine {
     }
 
     private void onDownloadCompleted(UUID infoId) {
+        AppLog.i(TAG, "completed id=" + infoId);
         handleStatusCode(infoId);
         activeDownloads.remove(infoId);
         scheduleWaitingDownload();
@@ -632,6 +677,16 @@ public class DownloadEngine {
 
         } else if (key.equals(appContext.getString(R.string.pref_key_custom_battery_control))) {
             switchPowerReceiver();
+        }
+
+        if (key.equals(appContext.getString(R.string.pref_key_max_active_downloads)) ||
+                key.equals(appContext.getString(R.string.pref_key_speed_limit)) ||
+                key.equals(appContext.getString(R.string.pref_key_aria2_split)) ||
+                key.equals(appContext.getString(R.string.pref_key_aria2_max_connection_per_server)) ||
+                key.equals(appContext.getString(R.string.pref_key_aria2_min_split_size)) ||
+                key.equals(appContext.getString(R.string.pref_key_aria2_file_allocation))) {
+            Schedulers.io().scheduleDirect(() ->
+                    Aria2Daemon.getInstance(appContext).applyGlobalOptions(pref));
         }
 
         if (reschedule) {

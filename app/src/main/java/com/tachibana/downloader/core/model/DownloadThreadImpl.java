@@ -20,6 +20,7 @@
 
 package com.tachibana.downloader.core.model;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.NetworkInfo;
 import android.net.Uri;
@@ -29,6 +30,8 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 
 import com.tachibana.downloader.core.HttpConnection;
+import com.tachibana.downloader.core.aria2.Aria2Daemon;
+import com.tachibana.downloader.core.log.AppLog;
 import com.tachibana.downloader.core.model.data.DownloadResult;
 import com.tachibana.downloader.core.model.data.PieceResult;
 import com.tachibana.downloader.core.model.data.StatusCode;
@@ -92,10 +95,12 @@ class DownloadThreadImpl implements DownloadThread
 
     private DownloadInfo info;
     private final UUID id;
+    private final Context appContext;
     /* Stop and delete */
-    private boolean stop;
-    private boolean pause;
-    private boolean running;
+    private volatile boolean stop;
+    private volatile boolean pause;
+    private volatile boolean running;
+    private volatile Aria2DownloadThread aria2Thread;
     private ExecutorService exec;
     private final DataRepository repo;
     private final SettingsRepository pref;
@@ -128,7 +133,7 @@ class DownloadThreadImpl implements DownloadThread
                               @NonNull FileSystemFacade fs,
                               @NonNull SystemFacade systemFacade)
     {
-        this(id, repo, pref, fs, systemFacade, null);
+        this(null, id, repo, pref, fs, systemFacade, null);
     }
 
     public DownloadThreadImpl(@NonNull UUID id,
@@ -138,6 +143,18 @@ class DownloadThreadImpl implements DownloadThread
                               @NonNull SystemFacade systemFacade,
                               OnBeforeFinishedCallback onBeforeFinishedCallback)
     {
+        this(null, id, repo, pref, fs, systemFacade, onBeforeFinishedCallback);
+    }
+
+    public DownloadThreadImpl(Context appContext,
+                              @NonNull UUID id,
+                              @NonNull DataRepository repo,
+                              @NonNull SettingsRepository pref,
+                              @NonNull FileSystemFacade fs,
+                              @NonNull SystemFacade systemFacade,
+                              OnBeforeFinishedCallback onBeforeFinishedCallback)
+    {
+        this.appContext = appContext;
         this.id = id;
         this.repo = repo;
         this.pref = pref;
@@ -150,6 +167,9 @@ class DownloadThreadImpl implements DownloadThread
     public void requestStop()
     {
         stop = true;
+        AppLog.i(TAG, "stop requested id=" + id + " aria2=" + (aria2Thread != null));
+        if (aria2Thread != null)
+            aria2Thread.requestStop();
         if (exec != null)
             exec.shutdownNow();
     }
@@ -158,6 +178,10 @@ class DownloadThreadImpl implements DownloadThread
     public void requestPause()
     {
         pause = true;
+        Log.i(TAG, "Pause requested: id=" + id + ", aria2=" + (aria2Thread != null));
+        AppLog.i(TAG, "pause requested id=" + id + " aria2=" + (aria2Thread != null));
+        if (aria2Thread != null)
+            aria2Thread.requestPause();
         if (exec != null)
             exec.shutdownNow();
     }
@@ -165,7 +189,7 @@ class DownloadThreadImpl implements DownloadThread
     @Override
     public boolean isRunning()
     {
-        return running;
+        return running || (aria2Thread != null && aria2Thread.isRunning());
     }
 
     @Override
@@ -183,6 +207,29 @@ class DownloadThreadImpl implements DownloadThread
                 Log.w(TAG, id + " already finished, skipping");
                 return new DownloadResult(id, DownloadResult.Status.FINISHED);
             }
+
+            AppLog.i(TAG, "call id=" + id + " engine=" + info.engine +
+                    " status=" + info.statusCode + " pauseFlag=" + pause);
+
+            if (info.engine == DownloadInfo.ENGINE_ARIA2) {
+                if (appContext != null &&
+                        Aria2Daemon.getInstance(appContext).isAvailable()) {
+                    AppLog.i(TAG, "aria2 selected id=" + id);
+                    aria2Thread = new Aria2DownloadThread(appContext, id, repo, pref, fs,
+                            onBeforeFinishedCallback);
+                    if (stop)
+                        aria2Thread.requestStop();
+                    if (pause)
+                        aria2Thread.requestPause();
+                    return aria2Thread.call();
+                }
+                /* aria2 is not available on this device, fall back to the built-in engine */
+                AppLog.w(TAG, "aria2 unavailable, fallback native id=" + id);
+                info.engine = DownloadInfo.ENGINE_NATIVE;
+                repo.updateInfo(info, false, false);
+            }
+
+            AppLog.i(TAG, "native start id=" + id);
 
             if (!info.hasMetadata)
                 info.statusCode = STATUS_FETCH_METADATA;
@@ -222,11 +269,24 @@ class DownloadThreadImpl implements DownloadThread
             }
 
         } finally {
-            finalizeThread();
+            /*
+             * Aria2DownloadThread writes its own status and cleans its temp files.
+             * Running finalizeThread() here would overwrite that status with the
+             * stale DownloadInfo loaded before the aria2 download started.
+             */
+            if (aria2Thread == null) {
+                finalizeThread();
+            } else {
+                running = false;
+                stop = false;
+                pause = false;
+            }
         }
 
         DownloadResult.Status status = DownloadResult.Status.FINISHED;
         if (info != null) {
+            AppLog.i(TAG, "result id=" + id + " status=" + info.statusCode +
+                    " pauseFlag=" + pause + " stopFlag=" + stop);
             switch (info.statusCode) {
                 case STATUS_PAUSED:
                     status = DownloadResult.Status.PAUSED;

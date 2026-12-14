@@ -47,6 +47,17 @@
                 android:singleLine="true"
                 android:textAppearance="@style/TextAppearance.MaterialComponents.Body1" />
 
+            <TextView
+                android:id="@+id/engine_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/aria2_state_idle"
+                android:textAppearance="@style/TextCaption"
+                android:textColor="?attr/colorSecondary"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <ProgressBar
                 android:id="@+id/progress"
                 style="@style/Widget.AppCompat.ProgressBar.Horizontal"

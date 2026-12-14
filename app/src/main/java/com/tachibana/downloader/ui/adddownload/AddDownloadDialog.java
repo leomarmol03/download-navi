@@ -42,6 +42,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.Toast;
@@ -65,6 +66,7 @@ import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.exception.FreeSpaceException;
 import com.tachibana.downloader.core.exception.HttpException;
 import com.tachibana.downloader.core.exception.NormalizeUrlException;
+import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.model.data.entity.UserAgent;
 import com.tachibana.downloader.core.system.FileSystemContracts;
 import com.tachibana.downloader.core.utils.Utils;
@@ -78,6 +80,8 @@ import com.tachibana.downloader.ui.PermissionManager;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.MalformedURLException;
+import java.util.ArrayList;
+import java.util.List;
 
 import io.reactivex.disposables.CompositeDisposable;
 import io.reactivex.disposables.Disposable;
@@ -552,9 +556,102 @@ public class AddDownloadDialog extends DialogFragment {
         binding.piecesNumberSelect.setEnabled(false);
         binding.piecesNumberValue.setEnabled(false);
 
+        initEngineSpinner();
+        initAria2Options();
+
         switchClipboardButton();
 
         initAlertDialog(binding.getRoot());
+    }
+
+    private void initEngineSpinner()
+    {
+        List<String> names = new ArrayList<>();
+        names.add(getString(R.string.download_engine_native));
+        if (viewModel.aria2Available.get())
+            names.add(getString(R.string.download_engine_aria2));
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
+                android.R.layout.simple_spinner_item, names);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.engineSpinner.setAdapter(adapter);
+        binding.engineSpinner.setEnabled(names.size() > 1);
+
+        boolean aria2 = viewModel.params.getEngine() == DownloadInfo.ENGINE_ARIA2 &&
+                viewModel.aria2Available.get();
+        binding.engineSpinner.setSelection(aria2 ? 1 : 0);
+        binding.engineSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id)
+            {
+                viewModel.params.setEngine(position == 1 ?
+                        DownloadInfo.ENGINE_ARIA2 : DownloadInfo.ENGINE_NATIVE);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) { /* Nothing */ }
+        });
+    }
+
+    private void initAria2Options()
+    {
+        binding.aria2Split.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable s)
+            {
+                try {
+                    viewModel.params.setAria2Split(Integer.parseInt(s.toString()));
+                } catch (NumberFormatException e) {
+                    /* Ignore while the user is typing */
+                }
+            }
+        });
+        binding.aria2MaxConnectionPerServer.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable s)
+            {
+                try {
+                    viewModel.params.setAria2MaxConnectionPerServer(Integer.parseInt(s.toString()));
+                } catch (NumberFormatException e) {
+                    /* Ignore while the user is typing */
+                }
+            }
+        });
+
+        String[] allocations = getResources().getStringArray(R.array.aria2_file_allocation_values);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
+                android.R.layout.simple_spinner_item, allocations);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.aria2FileAllocation.setAdapter(adapter);
+
+        int selected = 0;
+        String current = viewModel.params.getAria2FileAllocation();
+        for (int i = 0; i < allocations.length; i++) {
+            if (allocations[i].equals(current)) {
+                selected = i;
+                break;
+            }
+        }
+        binding.aria2FileAllocation.setSelection(selected);
+        binding.aria2FileAllocation.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id)
+            {
+                viewModel.params.setAria2FileAllocation(allocations[position]);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) { /* Nothing */ }
+        });
+    }
+
+    private abstract static class SimpleTextWatcher implements TextWatcher
+    {
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) { }
     }
 
     private void initAlertDialog(View view)

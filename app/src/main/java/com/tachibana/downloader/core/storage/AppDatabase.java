@@ -52,7 +52,7 @@ import io.reactivex.schedulers.Schedulers;
         Header.class,
         UserAgent.class,
         BrowserBookmark.class},
-        version = 6)
+        version = 7)
 @TypeConverters({UUIDConverter.class})
 public abstract class AppDatabase extends RoomDatabase
 {

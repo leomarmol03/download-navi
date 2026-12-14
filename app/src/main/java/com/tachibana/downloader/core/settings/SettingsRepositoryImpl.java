@@ -110,6 +110,15 @@ public class SettingsRepositoryImpl implements SettingsRepository
         static final boolean browserHideMenuIcon = false;
         static final boolean askDisableBatteryOptimization = true;
         static final boolean askNotificationPermission = true;
+        /* Download engine / aria2 settings */
+        static final int downloadEngine = com.tachibana.downloader.core.model.data.entity.DownloadInfo.ENGINE_NATIVE;
+        static final int aria2Split = 16;
+        static final int aria2MaxConnectionPerServer = 16;
+        static final String aria2MinSplitSize = "1M";
+        static final String aria2FileAllocation = "prealloc";
+        static final boolean aria2Continue = true;
+        static final boolean aria2CheckIntegrity = true;
+        static final String aria2CustomOptions = "";
     }
 
     public SettingsRepositoryImpl(@NonNull Context appContext)
@@ -758,6 +767,126 @@ public class SettingsRepositoryImpl implements SettingsRepository
     public void askNotificationPermission(boolean val) {
         pref.edit()
                 .putBoolean(appContext.getString(R.string.pref_key_ask_notification_permission), val)
+                .apply();
+    }
+
+    @Override
+    public int downloadEngine()
+    {
+        return pref.getInt(appContext.getString(R.string.pref_key_download_engine),
+                Default.downloadEngine);
+    }
+
+    @Override
+    public void downloadEngine(int val)
+    {
+        pref.edit()
+                .putInt(appContext.getString(R.string.pref_key_download_engine), val)
+                .apply();
+    }
+
+    @Override
+    public int aria2Split()
+    {
+        return pref.getInt(appContext.getString(R.string.pref_key_aria2_split),
+                Default.aria2Split);
+    }
+
+    @Override
+    public void aria2Split(int val)
+    {
+        pref.edit()
+                .putInt(appContext.getString(R.string.pref_key_aria2_split), val)
+                .apply();
+    }
+
+    @Override
+    public int aria2MaxConnectionPerServer()
+    {
+        return pref.getInt(appContext.getString(R.string.pref_key_aria2_max_connection_per_server),
+                Default.aria2MaxConnectionPerServer);
+    }
+
+    @Override
+    public void aria2MaxConnectionPerServer(int val)
+    {
+        pref.edit()
+                .putInt(appContext.getString(R.string.pref_key_aria2_max_connection_per_server), val)
+                .apply();
+    }
+
+    @Override
+    public String aria2MinSplitSize()
+    {
+        return pref.getString(appContext.getString(R.string.pref_key_aria2_min_split_size),
+                Default.aria2MinSplitSize);
+    }
+
+    @Override
+    public void aria2MinSplitSize(String val)
+    {
+        pref.edit()
+                .putString(appContext.getString(R.string.pref_key_aria2_min_split_size), val)
+                .apply();
+    }
+
+    @Override
+    public String aria2FileAllocation()
+    {
+        return pref.getString(appContext.getString(R.string.pref_key_aria2_file_allocation),
+                Default.aria2FileAllocation);
+    }
+
+    @Override
+    public void aria2FileAllocation(String val)
+    {
+        pref.edit()
+                .putString(appContext.getString(R.string.pref_key_aria2_file_allocation), val)
+                .apply();
+    }
+
+    @Override
+    public boolean aria2Continue()
+    {
+        return pref.getBoolean(appContext.getString(R.string.pref_key_aria2_continue),
+                Default.aria2Continue);
+    }
+
+    @Override
+    public void aria2Continue(boolean val)
+    {
+        pref.edit()
+                .putBoolean(appContext.getString(R.string.pref_key_aria2_continue), val)
+                .apply();
+    }
+
+    @Override
+    public boolean aria2CheckIntegrity()
+    {
+        return pref.getBoolean(appContext.getString(R.string.pref_key_aria2_check_integrity),
+                Default.aria2CheckIntegrity);
+    }
+
+    @Override
+    public void aria2CheckIntegrity(boolean val)
+    {
+        pref.edit()
+                .putBoolean(appContext.getString(R.string.pref_key_aria2_check_integrity), val)
+                .apply();
+    }
+
+    @Override
+    public String aria2CustomOptions()
+    {
+        return pref.getString(appContext.getString(R.string.pref_key_aria2_custom_options),
+                Default.aria2CustomOptions);
+    }
+
+    @Override
+    public void aria2CustomOptions(String val)
+    {
+        pref.edit()
+                .putString(appContext.getString(R.string.pref_key_aria2_custom_options), val)
                 .apply();
     }
 }

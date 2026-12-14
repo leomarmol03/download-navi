@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <SwitchPreferenceCompat
         android:key="@string/pref_key_umnetered_connections_only"
@@ -71,6 +72,74 @@
             android:key="@string/pref_key_custom_battery_control_value"
             android:title="@string/pref_custom_battery_control_value_title"
             android:dependency="@string/pref_key_custom_battery_control"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/pref_aria2_category">
+
+        <ListPreference
+            android:key="@string/pref_key_download_engine"
+            android:title="@string/pref_download_engine_title"
+            app:useSimpleSummaryProvider="true"
+            android:entries="@array/pref_download_engine_entries"
+            android:entryValues="@array/pref_download_engine_entry_values"
+            android:persistent="false" />
+
+        <EditTextPreference
+            android:key="@string/pref_key_aria2_split"
+            android:title="@string/pref_aria2_split_title"
+            android:inputType="numberDecimal"
+            android:persistent="false" />
+
+        <EditTextPreference
+            android:key="@string/pref_key_aria2_max_connection_per_server"
+            android:title="@string/pref_aria2_max_connection_per_server_title"
+            android:inputType="numberDecimal"
+            android:persistent="false" />
+
+        <EditTextPreference
+            android:key="@string/pref_key_aria2_min_split_size"
+            android:title="@string/pref_aria2_min_split_size_title"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="@string/pref_key_aria2_file_allocation"
+            android:title="@string/pref_aria2_file_allocation_title"
+            app:useSimpleSummaryProvider="true"
+            android:entries="@array/aria2_file_allocation_values"
+            android:entryValues="@array/aria2_file_allocation_values"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_aria2_continue"
+            android:title="@string/pref_aria2_continue_title"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_aria2_check_integrity"
+            android:title="@string/pref_aria2_check_integrity_title"
+            android:persistent="false" />
+
+        <EditTextPreference
+            android:key="@string/pref_key_aria2_custom_options"
+            android:title="@string/pref_aria2_custom_options_title"
+            android:persistent="false" />
+
+        <Preference
+            android:key="aria2_binary_info"
+            android:title="@string/pref_aria2_binary_title"
+            android:persistent="false" />
+
+        <Preference
+            android:key="@string/pref_key_aria2_update_binary"
+            android:title="@string/pref_aria2_update_title"
+            android:summary="@string/pref_aria2_update_summary"
+            android:persistent="false" />
+
+        <Preference
+            android:key="@string/pref_key_aria2_reset_binary"
+            android:title="@string/pref_aria2_reset_update_title"
             android:persistent="false" />
     </PreferenceCategory>
 </PreferenceScreen>

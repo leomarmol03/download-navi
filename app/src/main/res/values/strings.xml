@@ -325,4 +325,88 @@
     Download Navi is free software, released under the terms of the <a href="http://www.gnu.org/copyleft/gpl.html">GNU General Public License v3 (GPLv3)</a><br><br>
     <a href="https://github.com/TachibanaGeneralLaboratories/download-navi/blob/HEAD/PRIVACY.md">Privacy Policy</a>]]></string>
     <string name="about_changelog">Changelog</string>
+
+    <!-- Download engine / aria2 -->
+    <string name="download_engine">Download engine</string>
+    <string name="download_engine_native">Built-in</string>
+    <string name="download_engine_aria2">aria2</string>
+    <string name="aria2_options">aria2 options</string>
+    <string name="aria2_split">Connections (split)</string>
+    <string name="aria2_max_connection_per_server">Max connections per server</string>
+    <string name="aria2_min_split_size">Minimum split size (e.g. 1M)</string>
+    <string name="aria2_file_allocation">File allocation</string>
+    <string name="aria2_continue">Resume / continue partial downloads</string>
+    <string name="aria2_check_integrity">Check file integrity</string>
+    <string name="aria2_custom_options">Extra aria2 options (key=value per line)</string>
+    <string name="aria2_unavailable">aria2 is not available on this device (arm64-v8a or armeabi-v7a required)</string>
+    <string name="aria2_connections_fmt">● aria2 · %1$d conexiones</string>
+    <string name="aria2_state_active">● aria2 · activo</string>
+    <string name="aria2_state_paused">● aria2 · pausado</string>
+    <string name="aria2_state_stopped">● aria2 · detenido</string>
+    <string name="aria2_state_waiting">● aria2 · esperando</string>
+    <string name="aria2_state_retry">● aria2 · reintentando</string>
+    <string name="aria2_state_no_network">● aria2 · sin red</string>
+    <string name="aria2_state_metadata">● aria2 · metadata</string>
+    <string name="logs_title">Registro de descargas</string>
+    <string name="logs_menu">Registro / logs</string>
+    <string name="logs_share">Compartir</string>
+    <string name="logs_clear">Limpiar</string>
+    <string name="logs_empty">Sin registros todavía. Inicia una descarga y vuelve aquí.</string>
+    <string name="aria2_state_complete">● aria2 · completado</string>
+    <string name="aria2_state_error">● aria2 · error</string>
+    <string name="aria2_state_idle">● aria2</string>
+    <string name="aria2_cookie_captured">Cookies will be sent with this download</string>
+    <string name="aria2_folder_permission">Folder permission granted, aria2 will save downloads here</string>
+
+    <!-- aria2 settings -->
+    <string name="pref_download_engine_title">Default download engine</string>
+    <string name="pref_aria2_category">aria2</string>
+    <string name="pref_aria2_split_title">Connections per download</string>
+    <string name="pref_aria2_max_connection_per_server_title">Max connections per server</string>
+    <string name="pref_aria2_min_split_size_title">Minimum split size</string>
+    <string name="pref_aria2_file_allocation_title">File allocation</string>
+    <string name="pref_aria2_continue_title">Resume partial downloads</string>
+    <string name="pref_aria2_check_integrity_title">Check file integrity</string>
+    <string name="pref_aria2_custom_options_title">Extra aria2 options</string>
+    <string name="pref_aria2_binary_title">aria2 binary</string>
+    <string name="pref_aria2_binary_summary">Version: %1$s</string>
+    <string name="pref_aria2_update_title">Update aria2 binary</string>
+    <string name="pref_aria2_update_summary">Download a new aria2c from a URL</string>
+    <string name="pref_aria2_update_url_hint">https://example.com/aria2c</string>
+    <string name="pref_aria2_update_done">aria2 binary updated</string>
+    <string name="pref_aria2_update_failed">This Android version does not allow running an updated binary. The bundled binary will be used.</string>
+    <string name="pref_aria2_reset_update_title">Use bundled aria2 binary</string>
+    <string name="pref_aria2_reset_done">Updated binary removed</string>
+    <string name="pref_aria2_not_available">aria2 is not available on this device</string>
+    <string name="pref_aria2_version_unknown">unknown</string>
+
+    <!-- Browser extras -->
+    <string name="browser_downloads">Downloads</string>
+    <string name="browser_clear_data">Clear browsing data</string>
+    <string name="browser_clear_data_done">Browsing data cleared</string>
+    <string name="browser_find_in_page">Find in page</string>
+    <string name="browser_find_hint">Search text</string>
+    <string name="browser_find_prev">Previous</string>
+    <string name="browser_find_next">Next</string>
+    <string name="browser_find_close">Close</string>
+    <string name="browser_find_no_results">No results</string>
+
+    <!-- aria2 direct download, torrents and import/export -->
+    <string name="add_magnet">Add magnet link</string>
+    <string name="add_magnet_hint">magnet:?xt=urn:btih:...</string>
+    <string name="invalid_magnet">This is not a valid magnet link</string>
+    <string name="import_torrent">Import torrent</string>
+    <string name="export_downloads">Export downloads (.txt)</string>
+    <string name="import_downloads">Import downloads (.txt)</string>
+    <string name="export_downloads_success">Exported %1$d downloads</string>
+    <string name="export_downloads_failed">Export failed: %1$s</string>
+    <string name="import_downloads_success">Imported %1$d downloads, %2$d failed</string>
+    <string name="torrent_import_failed">Torrent import failed: %1$s</string>
+    <string name="pref_all_files_access_title">All files access</string>
+    <string name="pref_all_files_access_summary">Required so aria2 can write directly to the selected folder</string>
+    <string name="all_files_access_granted">Granted</string>
+    <string name="all_files_access_not_granted">Not granted. Tap to open settings</string>
+    <string name="all_files_access_prompt_title">Direct downloads</string>
+    <string name="all_files_access_prompt_message">aria2 can write directly to the folder you choose if Download Navi has all files access. Without it, downloads go to a temporary folder and are moved afterwards. You can grant it now or later in Settings > Storage.</string>
+    <string name="open_settings">Open settings</string>
 </resources>

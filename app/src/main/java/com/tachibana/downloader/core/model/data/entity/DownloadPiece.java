@@ -69,6 +69,8 @@ public class DownloadPiece implements Parcelable
     public int statusCode = StatusCode.STATUS_PENDING;
     public String statusMsg;
     public long speed;
+    /* Active connections (aria2 engine only) */
+    public int connections;
 
     public DownloadPiece(@NonNull UUID infoId, int index, long size, long curBytes)
     {
@@ -87,6 +89,8 @@ public class DownloadPiece implements Parcelable
         curBytes = source.readLong();
         statusCode = source.readInt();
         statusMsg = source.readString();
+        speed = source.readLong();
+        connections = source.readInt();
     }
 
     @Override
@@ -104,6 +108,8 @@ public class DownloadPiece implements Parcelable
         dest.writeLong(curBytes);
         dest.writeInt(statusCode);
         dest.writeString(statusMsg);
+        dest.writeLong(speed);
+        dest.writeInt(connections);
     }
 
     public static final Creator<DownloadPiece> CREATOR =
@@ -150,6 +156,7 @@ public class DownloadPiece implements Parcelable
                 size == piece.size &&
                 curBytes == piece.curBytes &&
                 speed == piece.speed &&
+                connections == piece.connections &&
                 statusCode == piece.statusCode &&
                 (statusMsg == null || statusMsg.equals(piece.statusMsg));
     }
@@ -165,6 +172,7 @@ public class DownloadPiece implements Parcelable
                 ", statusCode=" + statusCode +
                 ", statusMsg='" + statusMsg + '\'' +
                 ", speed=" + speed +
+                ", connections=" + connections +
                 '}';
     }
 }

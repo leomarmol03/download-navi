@@ -46,6 +46,16 @@ public class AddInitParams implements Parcelable
     public Integer numPieces;
     @Nullable
     public Boolean uncompressArchive;
+    @Nullable
+    public String cookie;
+    @Nullable
+    public String referer;
+    @Nullable
+    public String mimeType;
+    @Nullable
+    public Integer engine;
+    @Nullable
+    public String aria2Options;
 
     public AddInitParams() {}
 
@@ -72,10 +82,17 @@ public class AddInitParams implements Parcelable
         if (numPiecesVal != -1) {
             numPieces = numPiecesVal;
         }
-        int uncompressArchiveVal = source.readInt();
+        byte uncompressArchiveVal = source.readByte();
         if (uncompressArchiveVal != -1) {
             uncompressArchive = uncompressArchiveVal > 0;
         }
+        cookie = source.readString();
+        referer = source.readString();
+        mimeType = source.readString();
+        int engineVal = source.readInt();
+        if (engineVal != -1)
+            engine = engineVal;
+        aria2Options = source.readString();
     }
 
     @Override
@@ -117,6 +134,11 @@ public class AddInitParams implements Parcelable
         } else {
             dest.writeByte((byte)(uncompressArchive ? 1 : 0));
         }
+        dest.writeString(cookie);
+        dest.writeString(referer);
+        dest.writeString(mimeType);
+        dest.writeInt(engine == null ? -1 : engine);
+        dest.writeString(aria2Options);
     }
 
     public static final Parcelable.Creator<AddInitParams> CREATOR =
@@ -148,6 +170,11 @@ public class AddInitParams implements Parcelable
                 ", replaceFile=" + replaceFile +
                 ", numPieces=" + numPieces +
                 ", uncompressArchive=" + uncompressArchive +
+                ", cookie='" + cookie + '\'' +
+                ", referer='" + referer + '\'' +
+                ", mimeType='" + mimeType + '\'' +
+                ", engine=" + engine +
+                ", aria2Options='" + aria2Options + '\'' +
                 '}';
     }
 }

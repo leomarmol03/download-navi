@@ -34,6 +34,7 @@ class DatabaseMigration
                 MIGRATION_3_4,
                 MIGRATION_4_5,
                 MIGRATION_5_6,
+                MIGRATION_6_7,
         };
     }
 
@@ -85,6 +86,15 @@ class DatabaseMigration
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {
             database.execSQL("ALTER TABLE `DownloadInfo` ADD COLUMN `uncompressArchive` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
+    static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE `DownloadInfo` ADD COLUMN `engine` INTEGER NOT NULL DEFAULT 0");
+            database.execSQL("ALTER TABLE `DownloadInfo` ADD COLUMN `aria2Options` TEXT");
+            database.execSQL("ALTER TABLE `DownloadPiece` ADD COLUMN `connections` INTEGER NOT NULL DEFAULT 0");
         }
     };
 }

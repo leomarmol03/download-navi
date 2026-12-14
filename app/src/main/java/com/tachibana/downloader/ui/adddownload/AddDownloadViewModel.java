@@ -31,6 +31,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.databinding.Observable;
 import androidx.databinding.ObservableBoolean;
 import androidx.databinding.ObservableInt;
@@ -57,6 +58,7 @@ import com.tachibana.downloader.core.urlnormalizer.NormalizeUrl;
 import com.tachibana.downloader.core.utils.DigestUtils;
 import com.tachibana.downloader.core.utils.DownloadUtils;
 import com.tachibana.downloader.core.utils.MimeTypeUtils;
+import com.tachibana.downloader.core.utils.TorrentUtils;
 import com.tachibana.downloader.core.utils.Utils;
 
 import java.io.File;
@@ -90,6 +92,7 @@ public class AddDownloadViewModel extends AndroidViewModel
     public FileSystemFacade fs;
     private final CompositeDisposable disposables = new CompositeDisposable();
     public ObservableBoolean enableUncompressArchive = new ObservableBoolean();
+    public ObservableBoolean aria2Available = new ObservableBoolean(false);
 
     public enum Status
     {
@@ -126,6 +129,7 @@ public class AddDownloadViewModel extends AndroidViewModel
         engine = DownloadEngine.getInstance(application);
         fetchState.setValue(new FetchState(Status.UNKNOWN));
         enableUncompressArchive.set(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O);
+        aria2Available.set(com.tachibana.downloader.core.aria2.Aria2Binary.isAvailableQuick(application));
         params.addOnPropertyChangedCallback(paramsCallback);
     }
 
@@ -177,6 +181,68 @@ public class AddDownloadViewModel extends AndroidViewModel
         params.setUncompressArchive(
                 initParams.uncompressArchive != null && initParams.uncompressArchive
         );
+        params.setCookie(initParams.cookie);
+        if (initParams.referer != null)
+            params.setReferer(initParams.referer);
+        if (initParams.mimeType != null)
+            params.setMimeType(initParams.mimeType);
+
+        int engine = initParams.engine != null ? initParams.engine : pref.downloadEngine();
+        if (TorrentUtils.isTorrentLike(initParams.url))
+            engine = DownloadInfo.ENGINE_ARIA2;
+        if (engine == DownloadInfo.ENGINE_ARIA2 && !aria2Available.get())
+            engine = DownloadInfo.ENGINE_NATIVE;
+        params.setEngine(engine);
+
+        if (TorrentUtils.isMagnet(initParams.url) && TextUtils.isEmpty(initParams.fileName))
+            params.setFileName(TorrentUtils.magnetDisplayName(initParams.url));
+        if (TorrentUtils.isTorrentUri(initParams.url) && TextUtils.isEmpty(initParams.fileName)) {
+            String path = initParams.url.substring(TorrentUtils.TORRENT_PREFIX.length());
+            params.setFileName(TorrentUtils.fallbackTorrentName(new File(path).getName()));
+        }
+
+        params.setAria2Split(pref.aria2Split());
+        params.setAria2MaxConnectionPerServer(pref.aria2MaxConnectionPerServer());
+        params.setAria2MinSplitSize(pref.aria2MinSplitSize());
+        params.setAria2FileAllocation(pref.aria2FileAllocation());
+        params.setAria2Continue(pref.aria2Continue());
+        params.setAria2CheckIntegrity(pref.aria2CheckIntegrity());
+        params.setAria2CustomOptions(pref.aria2CustomOptions());
+
+        if (initParams.aria2Options != null && !initParams.aria2Options.isEmpty()) {
+            com.tachibana.downloader.core.aria2.Aria2Options o =
+                    com.tachibana.downloader.core.aria2.Aria2Options.parse(initParams.aria2Options);
+            Integer split = parseAria2Int(o.get("split"));
+            if (split != null)
+                params.setAria2Split(split);
+            Integer perServer = parseAria2Int(o.get("max-connection-per-server"));
+            if (perServer != null)
+                params.setAria2MaxConnectionPerServer(perServer);
+            String minSplit = o.get("min-split-size");
+            if (minSplit != null)
+                params.setAria2MinSplitSize(minSplit);
+            String fileAllocation = o.get("file-allocation");
+            if (fileAllocation != null)
+                params.setAria2FileAllocation(fileAllocation);
+            String cont = o.get("continue");
+            if (cont != null)
+                params.setAria2Continue(Boolean.parseBoolean(cont));
+            String integrity = o.get("check-integrity");
+            if (integrity != null)
+                params.setAria2CheckIntegrity(Boolean.parseBoolean(integrity));
+        }
+    }
+
+    @Nullable
+    private static Integer parseAria2Int(String value)
+    {
+        if (value == null)
+            return null;
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     public LiveData<List<UserAgent>> observeUserAgents()
@@ -218,6 +284,20 @@ public class AddDownloadViewModel extends AndroidViewModel
     {
         if (TextUtils.isEmpty(params.getUrl()) || fetchTask != null && fetchTask.getStatus() != FetchLinkTask.Status.FINISHED)
             return;
+
+        if (TorrentUtils.isTorrentLike(params.getUrl())) {
+            if (TorrentUtils.isMagnet(params.getUrl()) && TextUtils.isEmpty(params.getFileName()))
+                params.setFileName(TorrentUtils.magnetDisplayName(params.getUrl()));
+            if (TorrentUtils.isTorrentUri(params.getUrl()) && TextUtils.isEmpty(params.getFileName())) {
+                String path = params.getUrl().substring(TorrentUtils.TORRENT_PREFIX.length());
+                params.setFileName(TorrentUtils.fallbackTorrentName(new File(path).getName()));
+            }
+            params.setTotalBytes(-1);
+            params.setPartialSupport(false);
+            params.setMimeType("application/x-bittorrent");
+            fetchState.setValue(new FetchState(Status.FETCHED));
+            return;
+        }
 
         try {
             params.setUrl(NormalizeUrl.normalize(params.getUrl()));
@@ -450,6 +530,9 @@ public class AddDownloadViewModel extends AndroidViewModel
         if (!TextUtils.isEmpty(params.getReferer())) {
             headers.add(new Header(info.id, "Referer", params.getReferer()));
         }
+        if (!TextUtils.isEmpty(params.getCookie())) {
+            headers.add(new Header(info.id, "Cookie", params.getCookie()));
+        }
 
         /* TODO: rewrite to WorkManager */
         /* Sync wait inserting */
@@ -475,21 +558,26 @@ public class AddDownloadViewModel extends AndroidViewModel
         FetchState state = fetchState.getValue();
 
         String url = params.getUrl();
-        if (state != null && state.status != Status.FETCHED)
+        boolean torrentLike = TorrentUtils.isTorrentLike(url);
+        if (state != null && state.status != Status.FETCHED && !torrentLike)
             url = NormalizeUrl.normalize(url);
 
-        Uri filePath = fs.getFileUri(params.getDirPath(), params.getFileName());
+        Uri filePath = torrentLike ? null :
+                fs.getFileUri(params.getDirPath(), params.getFileName());
 
         String fileName = params.getFileName();
         if (!fs.isValidFatFilename(fileName)) {
             fileName = fs.buildValidFatFilename(params.getFileName());
         }
         String mimeType = params.getMimeType();
-        if (TextUtils.isEmpty(fs.getExtension(fileName)) &&
+        if (!torrentLike && TextUtils.isEmpty(fs.getExtension(fileName)) &&
                 !"application/octet-stream".equals(mimeType)) {
             fileName = fs.appendExtension(fileName, mimeType);
         }
-        if (filePath != null && params.isReplaceFile()) {
+        if (torrentLike) {
+            /* aria2 decides the final file/directory name from the torrent metadata */
+            fileName = TorrentUtils.sanitizeFileName(fileName);
+        } else if (filePath != null && params.isReplaceFile()) {
             try {
                 fs.truncate(filePath, 0);
             } catch (IOException e) {
@@ -505,9 +593,18 @@ public class AddDownloadViewModel extends AndroidViewModel
         info.description = params.getDescription();
         info.unmeteredConnectionsOnly = params.isUnmeteredConnectionsOnly();
         info.partialSupport = params.isPartialSupport();
-        info.setNumPieces((params.isPartialSupport() && params.getTotalBytes() > 0 ?
-                params.getNumPieces() :
-                DownloadInfo.MIN_PIECES));
+        boolean useAria2 = params.getEngine() == DownloadInfo.ENGINE_ARIA2 && aria2Available.get();
+        if (useAria2) {
+            info.engine = DownloadInfo.ENGINE_ARIA2;
+            info.aria2Options = params.buildAria2Options();
+            /* aria2 handles the segmentation itself */
+            info.setNumPieces(DownloadInfo.MIN_PIECES);
+        } else {
+            info.engine = DownloadInfo.ENGINE_NATIVE;
+            info.setNumPieces((params.isPartialSupport() && params.getTotalBytes() > 0 ?
+                    params.getNumPieces() :
+                    DownloadInfo.MIN_PIECES));
+        }
         info.retry = params.isRetry();
         info.userAgent = params.getUserAgent();
         info.uncompressArchive = params.isUncompressArchive();

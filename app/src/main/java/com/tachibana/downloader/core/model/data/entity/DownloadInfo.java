@@ -75,6 +75,10 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
      */
     public static final int MAX_RETRY_AFTER = 24 * 60 * 60; /* 24 h */
 
+    /* Download engine used for this download */
+    public static final int ENGINE_NATIVE = 0;
+    public static final int ENGINE_ARIA2 = 1;
+
 
     @PrimaryKey
     @NonNull
@@ -112,6 +116,10 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
     /* MD5, SHA-256 */
     public String checksum;
     public boolean uncompressArchive = false;
+    /* See ENGINE_* constants */
+    public int engine = ENGINE_NATIVE;
+    /* Per-download aria2 options, one "key=value" per line */
+    public String aria2Options;
 
     public DownloadInfo(@NonNull Uri dirPath,
                         @NonNull String url,
@@ -147,6 +155,8 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         checksum = other.checksum;
         uncompressArchive = other.uncompressArchive;
         partialSupport = other.partialSupport;
+        engine = other.engine;
+        aria2Options = other.aria2Options;
     }
 
     @Ignore
@@ -174,6 +184,8 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         checksum = source.readString();
         uncompressArchive = source.readByte() > 0;
         partialSupport = source.readByte() > 0;
+        engine = source.readInt();
+        aria2Options = source.readString();
     }
 
     @Override
@@ -207,6 +219,8 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         dest.writeString(checksum);
         dest.writeByte((byte)(uncompressArchive ? 1 : 0));
         dest.writeByte((byte)(partialSupport ? 1 : 0));
+        dest.writeInt(engine);
+        dest.writeString(aria2Options);
     }
 
     public static final Parcelable.Creator<DownloadInfo> CREATOR = new Parcelable.Creator<>()
@@ -329,7 +343,9 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
                 retryAfter == info.retryAfter &&
                 lastModify == info.lastModify &&
                 (checksum == null || checksum.equals(info.checksum)) &&
-                uncompressArchive == info.uncompressArchive;
+                uncompressArchive == info.uncompressArchive &&
+                engine == info.engine &&
+                (aria2Options == null || aria2Options.equals(info.aria2Options));
     }
 
     @Override
@@ -358,6 +374,8 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
                 ", lastModify=" + lastModify +
                 ", checksum=" + checksum +
                 ", uncompressArchive=" + uncompressArchive +
+                ", engine=" + engine +
+                ", aria2Options='" + aria2Options + '\'' +
                 '}';
     }
 }
