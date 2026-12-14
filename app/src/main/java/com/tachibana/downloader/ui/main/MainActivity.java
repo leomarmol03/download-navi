@@ -29,16 +29,22 @@ import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.preference.PreferenceManager;
+import android.provider.Settings;
 import android.text.Html;
+import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
@@ -63,21 +69,39 @@ import com.tachibana.downloader.ui.BatteryOptimizationDialog;
 import com.tachibana.downloader.ui.PermissionDeniedDialog;
 import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.RepositoryHelper;
+import com.tachibana.downloader.core.aria2.Aria2Binary;
 import com.tachibana.downloader.core.model.DownloadEngine;
+import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.settings.SettingsRepository;
+import com.tachibana.downloader.core.storage.DataRepository;
+import com.tachibana.downloader.core.utils.TorrentUtils;
 import com.tachibana.downloader.core.utils.Utils;
 import com.tachibana.downloader.receiver.NotificationReceiver;
 import com.tachibana.downloader.service.DownloadService;
 import com.tachibana.downloader.ui.BaseAlertDialog;
 import com.tachibana.downloader.ui.PermissionManager;
 import com.tachibana.downloader.ui.adddownload.AddDownloadActivity;
+import com.tachibana.downloader.ui.adddownload.AddInitParams;
 import com.tachibana.downloader.ui.browser.BrowserActivity;
 import com.tachibana.downloader.ui.main.drawer.DrawerExpandableAdapter;
 import com.tachibana.downloader.ui.main.drawer.DrawerGroup;
 import com.tachibana.downloader.ui.main.drawer.DrawerGroupItem;
+import com.tachibana.downloader.ui.logs.LogsActivity;
 import com.tachibana.downloader.ui.settings.SettingsActivity;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import io.reactivex.disposables.CompositeDisposable;
 import io.reactivex.disposables.Disposable;
@@ -118,6 +142,10 @@ public class MainActivity extends AppCompatActivity
     private PermissionDeniedDialog permDeniedDialog;
     private BatteryOptimizationDialog batteryDialog;
     private PermissionManager permissionManager;
+    private DataRepository repo;
+    private ActivityResultLauncher<String> exportDownloadsLauncher;
+    private ActivityResultLauncher<String[]> importDownloadsLauncher;
+    private ActivityResultLauncher<String[]> importTorrentLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -161,17 +189,21 @@ public class MainActivity extends AppCompatActivity
         setContentView(R.layout.activity_main);
 
         pref = RepositoryHelper.getSettingsRepository(getApplicationContext());
+        repo = RepositoryHelper.getDataRepository(getApplicationContext());
         Utils.disableBrowserFromSystem(getApplicationContext(), pref.browserDisableFromSystem());
         Utils.enableBrowserLauncherIcon(getApplicationContext(), pref.browserLauncherIcon());
 
         engine = DownloadEngine.getInstance(getApplicationContext());
 
+        registerFileLaunchers();
         initLayout();
         engine.restoreDownloads();
 
         if (!permissionManager.checkPermissions() && permDeniedDialog == null) {
             permissionManager.requestPermissions();
         }
+
+        maybeAskAllFilesAccess();
 
         if (Utils.shouldShowBatteryOptimizationDialog(this)) {
             showBatteryOptimizationDialog();
@@ -512,9 +544,257 @@ public class MainActivity extends AppCompatActivity
             shutdown();
         } else if (itemId == R.id.browser_menu) {
             startActivity(new Intent(this, BrowserActivity.class));
+        } else if (itemId == R.id.logs_menu) {
+            startActivity(new Intent(this, LogsActivity.class));
+        } else if (itemId == R.id.add_magnet_menu) {
+            showAddMagnetDialog();
+        } else if (itemId == R.id.import_torrent_menu) {
+            importTorrentLauncher.launch(new String[]{"*/*"});
+        } else if (itemId == R.id.export_downloads_menu) {
+            exportDownloadsLauncher.launch("download-navi-downloads.txt");
+        } else if (itemId == R.id.import_downloads_menu) {
+            importDownloadsLauncher.launch(new String[]{"text/plain", "text/*"});
         }
 
         return true;
+    }
+
+    private void registerFileLaunchers()
+    {
+        exportDownloadsLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument("text/plain"),
+                this::exportDownloads);
+        importDownloadsLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+                this::importDownloads);
+        importTorrentLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+                this::importTorrent);
+    }
+
+    private void maybeAskAllFilesAccess()
+    {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
+            return;
+        if (pref.downloadEngine() != DownloadInfo.ENGINE_ARIA2)
+            return;
+        if (Environment.isExternalStorageManager())
+            return;
+
+        android.content.SharedPreferences local =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        if (local.getBoolean("all_files_prompt_shown", false))
+            return;
+        local.edit().putBoolean("all_files_prompt_shown", true).apply();
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.all_files_access_prompt_title)
+                .setMessage(R.string.all_files_access_prompt_message)
+                .setPositiveButton(R.string.open_settings, (dialog, which) -> {
+                    try {
+                        Intent intent = new Intent(
+                                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        try {
+                            startActivity(new Intent(
+                                    Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                        } catch (Exception ignored) {
+                            /* Nothing else we can do */
+                        }
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void showAddMagnetDialog()
+    {
+        EditText input = new EditText(this);
+        input.setHint(R.string.add_magnet_hint);
+        int pad = (int)(16 * getResources().getDisplayMetrics().density);
+        input.setPadding(pad, pad, pad, pad);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.add_magnet)
+                .setView(input)
+                .setPositiveButton(R.string.add, (dialog, which) -> {
+                    String magnet = input.getText().toString().trim();
+                    if (!TorrentUtils.isMagnet(magnet)) {
+                        Toast.makeText(this, R.string.invalid_magnet, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    startAddDownload(magnet, TorrentUtils.magnetDisplayName(magnet),
+                            DownloadInfo.ENGINE_ARIA2);
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void startAddDownload(String url, String fileName, int engine)
+    {
+        AddInitParams params = new AddInitParams();
+        params.url = url;
+        params.fileName = fileName;
+        params.engine = engine;
+        params.dirPath = Uri.parse(pref.saveDownloadsIn());
+
+        Intent intent = new Intent(this, AddDownloadActivity.class);
+        intent.putExtra(AddDownloadActivity.TAG_INIT_PARAMS, params);
+        startActivity(intent);
+    }
+
+    private void importTorrent(Uri uri)
+    {
+        if (uri == null)
+            return;
+
+        try {
+            File dir = new File(getFilesDir(), "torrents");
+            if (!dir.exists() && !dir.mkdirs())
+                throw new IOException("Unable to create " + dir);
+            File torrent = new File(dir, UUID.randomUUID() + ".torrent");
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 FileOutputStream out = new FileOutputStream(torrent)) {
+                if (in == null)
+                    throw new IOException("Unable to open torrent");
+                byte[] buf = new byte[8192];
+                int n;
+                long total = 0;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > 16L * 1024 * 1024)
+                        throw new IOException("Torrent file is too large");
+                    out.write(buf, 0, n);
+                }
+            }
+
+            String name = TorrentUtils.torrentName(torrent);
+            if (TextUtils.isEmpty(name)) {
+                String segment = uri.getLastPathSegment();
+                name = TorrentUtils.fallbackTorrentName(
+                        TextUtils.isEmpty(segment) ? "torrent" : segment);
+            }
+
+            startAddDownload(TorrentUtils.TORRENT_PREFIX + torrent.getAbsolutePath(),
+                    name, DownloadInfo.ENGINE_ARIA2);
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.torrent_import_failed,
+                    e.getMessage()), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void exportDownloads(Uri uri)
+    {
+        if (uri == null)
+            return;
+
+        new Thread(() -> {
+            int count = 0;
+            String error = null;
+            try {
+                OutputStream os = getContentResolver().openOutputStream(uri);
+                if (os == null)
+                    throw new IOException("Unable to open destination");
+                try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(
+                        os, StandardCharsets.UTF_8))) {
+                    for (DownloadInfo info : repo.getAllInfo()) {
+                        writer.write(info.fileName);
+                        writer.write('\t');
+                        writer.write(info.url);
+                        writer.newLine();
+                        count++;
+                    }
+                }
+            } catch (Exception e) {
+                error = e.getMessage();
+            }
+
+            final int exported = count;
+            final String err = error;
+            runOnUiThread(() -> Toast.makeText(this,
+                    err == null ? getString(R.string.export_downloads_success, exported) :
+                            getString(R.string.export_downloads_failed, err),
+                    Toast.LENGTH_LONG).show());
+        }).start();
+    }
+
+    private void importDownloads(Uri uri)
+    {
+        if (uri == null)
+            return;
+
+        new Thread(() -> {
+            int added = 0;
+            int failed = 0;
+            try {
+                InputStream in = getContentResolver().openInputStream(uri);
+                if (in == null)
+                    throw new IOException("Unable to open file");
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                        in, StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        line = line.trim();
+                        if (line.isEmpty() || line.startsWith("#"))
+                            continue;
+                        int tab = line.indexOf('\t');
+                        if (tab <= 0) {
+                            failed++;
+                            continue;
+                        }
+                        String name = line.substring(0, tab).trim();
+                        String url = line.substring(tab + 1).trim();
+                        if (name.isEmpty() || url.isEmpty()) {
+                            failed++;
+                            continue;
+                        }
+                        try {
+                            addImportedDownload(name, url);
+                            added++;
+                        } catch (Exception e) {
+                            failed++;
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                failed++;
+            }
+
+            final int ok = added;
+            final int bad = failed;
+            runOnUiThread(() -> Toast.makeText(this,
+                    getString(R.string.import_downloads_success, ok, bad),
+                    Toast.LENGTH_LONG).show());
+        }).start();
+    }
+
+    private void addImportedDownload(String name, String url) throws IOException
+    {
+        if (TorrentUtils.isTorrentUri(url)) {
+            File torrent = new File(url.substring(TorrentUtils.TORRENT_PREFIX.length()));
+            if (!torrent.exists())
+                throw new IOException("Torrent not found: " + torrent);
+        }
+
+        String dir = pref.saveDownloadsIn();
+        if (TextUtils.isEmpty(dir))
+            throw new IOException("No download directory");
+
+        DownloadInfo info = new DownloadInfo(Uri.parse(dir), url,
+                TorrentUtils.sanitizeFileName(name));
+        boolean torrentLike = TorrentUtils.isTorrentLike(url);
+        boolean useAria2 = torrentLike || (pref.downloadEngine() == DownloadInfo.ENGINE_ARIA2 &&
+                Aria2Binary.isAvailableQuick(this));
+        info.engine = useAria2 ? DownloadInfo.ENGINE_ARIA2 : DownloadInfo.ENGINE_NATIVE;
+        info.mimeType = torrentLike ? "application/x-bittorrent" : "application/octet-stream";
+        info.totalBytes = -1;
+        info.hasMetadata = !torrentLike;
+        info.dateAdded = System.currentTimeMillis();
+
+        repo.addInfo(info, new ArrayList<>());
+        engine.runDownload(info);
     }
 
     private void pauseAll()

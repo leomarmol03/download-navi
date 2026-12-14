@@ -51,6 +51,16 @@ public class AddDownloadParams extends BaseObservable
     private boolean replaceFile;
     private String checksum;
     private boolean uncompressArchive;
+    /* Engine used for this download (DownloadInfo.ENGINE_*) */
+    private int engine = DownloadInfo.ENGINE_NATIVE;
+    private String cookie;
+    private int aria2Split = 16;
+    private int aria2MaxConnectionPerServer = 16;
+    private String aria2MinSplitSize = "1M";
+    private String aria2FileAllocation = "prealloc";
+    private boolean aria2Continue = true;
+    private boolean aria2CheckIntegrity = true;
+    private String aria2CustomOptions = "";
 
     @Bindable
     public String getUrl()
@@ -258,6 +268,129 @@ public class AddDownloadParams extends BaseObservable
         notifyPropertyChanged(BR.uncompressArchive);
     }
 
+    @Bindable
+    public int getEngine()
+    {
+        return engine;
+    }
+
+    public void setEngine(int engine)
+    {
+        this.engine = engine;
+        notifyPropertyChanged(BR.engine);
+    }
+
+    public String getCookie()
+    {
+        return cookie;
+    }
+
+    public void setCookie(String cookie)
+    {
+        this.cookie = cookie;
+    }
+
+    @Bindable
+    public int getAria2Split()
+    {
+        return aria2Split;
+    }
+
+    public void setAria2Split(int aria2Split)
+    {
+        this.aria2Split = aria2Split;
+        notifyPropertyChanged(BR.aria2Split);
+    }
+
+    @Bindable
+    public int getAria2MaxConnectionPerServer()
+    {
+        return aria2MaxConnectionPerServer;
+    }
+
+    public void setAria2MaxConnectionPerServer(int aria2MaxConnectionPerServer)
+    {
+        this.aria2MaxConnectionPerServer = aria2MaxConnectionPerServer;
+        notifyPropertyChanged(BR.aria2MaxConnectionPerServer);
+    }
+
+    @Bindable
+    public String getAria2MinSplitSize()
+    {
+        return aria2MinSplitSize;
+    }
+
+    public void setAria2MinSplitSize(String aria2MinSplitSize)
+    {
+        this.aria2MinSplitSize = aria2MinSplitSize;
+        notifyPropertyChanged(BR.aria2MinSplitSize);
+    }
+
+    @Bindable
+    public String getAria2FileAllocation()
+    {
+        return aria2FileAllocation;
+    }
+
+    public void setAria2FileAllocation(String aria2FileAllocation)
+    {
+        this.aria2FileAllocation = aria2FileAllocation;
+        notifyPropertyChanged(BR.aria2FileAllocation);
+    }
+
+    @Bindable
+    public boolean isAria2Continue()
+    {
+        return aria2Continue;
+    }
+
+    public void setAria2Continue(boolean aria2Continue)
+    {
+        this.aria2Continue = aria2Continue;
+        notifyPropertyChanged(BR.aria2Continue);
+    }
+
+    @Bindable
+    public boolean isAria2CheckIntegrity()
+    {
+        return aria2CheckIntegrity;
+    }
+
+    public void setAria2CheckIntegrity(boolean aria2CheckIntegrity)
+    {
+        this.aria2CheckIntegrity = aria2CheckIntegrity;
+        notifyPropertyChanged(BR.aria2CheckIntegrity);
+    }
+
+    @Bindable
+    public String getAria2CustomOptions()
+    {
+        return aria2CustomOptions;
+    }
+
+    public void setAria2CustomOptions(String aria2CustomOptions)
+    {
+        this.aria2CustomOptions = aria2CustomOptions;
+        notifyPropertyChanged(BR.aria2CustomOptions);
+    }
+
+    public String buildAria2Options()
+    {
+        StringBuilder sb = new StringBuilder();
+        sb.append("split=").append(Math.max(1, aria2Split)).append('\n');
+        sb.append("max-connection-per-server=")
+                .append(Math.max(1, aria2MaxConnectionPerServer)).append('\n');
+        if (aria2MinSplitSize != null && !aria2MinSplitSize.isEmpty())
+            sb.append("min-split-size=").append(aria2MinSplitSize).append('\n');
+        if (aria2FileAllocation != null && !aria2FileAllocation.isEmpty())
+            sb.append("file-allocation=").append(aria2FileAllocation).append('\n');
+        sb.append("continue=").append(aria2Continue).append('\n');
+        sb.append("check-integrity=").append(aria2CheckIntegrity);
+        if (aria2CustomOptions != null && !aria2CustomOptions.trim().isEmpty())
+            sb.append('\n').append(aria2CustomOptions.trim());
+        return sb.toString();
+    }
+
     @Override
     public String toString() {
         return "AddDownloadParams{" +
@@ -279,6 +412,14 @@ public class AddDownloadParams extends BaseObservable
                 ", replaceFile=" + replaceFile +
                 ", checksum='" + checksum + '\'' +
                 ", uncompressArchive=" + uncompressArchive +
+                ", engine=" + engine +
+                ", aria2Split=" + aria2Split +
+                ", aria2MaxConnectionPerServer=" + aria2MaxConnectionPerServer +
+                ", aria2MinSplitSize='" + aria2MinSplitSize + '\'' +
+                ", aria2FileAllocation='" + aria2FileAllocation + '\'' +
+                ", aria2Continue=" + aria2Continue +
+                ", aria2CheckIntegrity=" + aria2CheckIntegrity +
+                ", aria2CustomOptions='" + aria2CustomOptions + '\'' +
                 '}';
     }
 }

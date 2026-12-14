@@ -60,4 +60,9 @@ class DownloadQueue
 
         return downloadId;
     }
+
+    public boolean remove(@NonNull UUID downloadId)
+    {
+        return queue.remove(downloadId);
+    }
 }

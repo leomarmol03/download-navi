@@ -7,12 +7,12 @@ android {
         applicationId 'com.tachibana.downloader'
         minSdkVersion 19
         targetSdkVersion 33
-        versionCode 15
+        versionCode 20
         /*
          * Convection:
          *  major.minor.[revision][-some_info]
          */
-        versionName '1.6.2'
+        versionName '2.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled true
@@ -24,10 +24,31 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv("RELEASE_KEYSTORE")
+            if (keystorePath != null && !keystorePath.isEmpty()) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (System.getenv("RELEASE_KEYSTORE") != null && !System.getenv("RELEASE_KEYSTORE").isEmpty())
+                signingConfig signingConfigs.release
+        }
+    }
+
+    packagingOptions {
+        jniLibs {
+            /* Extract libaria2c.so as a real executable file */
+            useLegacyPackaging = true
         }
     }
 
@@ -92,6 +113,9 @@ dependencies {
     implementation "androidx.preference:preference:1.2.0"
     // Fix for WorkManager https://github.com/google/ExoPlayer/issues/7993
     implementation 'com.google.guava:guava:31.1-jre'
+
+    /* WebView */
+    implementation 'androidx.webkit:webkit:1.6.1'
 
     /* ReactiveX */
     implementation 'io.reactivex.rxjava2:rxjava:2.2.21'

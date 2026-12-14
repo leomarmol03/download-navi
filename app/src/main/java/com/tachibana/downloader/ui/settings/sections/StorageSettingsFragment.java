@@ -21,9 +21,13 @@
 package com.tachibana.downloader.ui.settings.sections;
 
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.preference.Preference;
@@ -86,6 +90,20 @@ public class StorageSettingsFragment extends PreferenceFragmentCompat
             }
         }
 
+        String keyAllFilesAccess = getString(R.string.pref_key_all_files_access);
+        Preference allFilesAccess = findPreference(keyAllFilesAccess);
+        if (allFilesAccess != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                updateAllFilesAccessSummary(allFilesAccess);
+                allFilesAccess.setOnPreferenceClickListener((preference) -> {
+                    openAllFilesAccessSettings();
+                    return true;
+                });
+            } else {
+                allFilesAccess.setVisible(false);
+            }
+        }
+
         String keyMoveAfterDownload = getString(R.string.pref_key_move_after_download);
         SwitchPreferenceCompat moveAfterDownload = findPreference(keyMoveAfterDownload);
         if (moveAfterDownload != null) {
@@ -126,6 +144,45 @@ public class StorageSettingsFragment extends PreferenceFragmentCompat
     }
 
     @Override
+    public void onResume()
+    {
+        super.onResume();
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Preference allFilesAccess = findPreference(getString(R.string.pref_key_all_files_access));
+            if (allFilesAccess != null)
+                updateAllFilesAccessSummary(allFilesAccess);
+        }
+    }
+
+    private void updateAllFilesAccessSummary(Preference preference)
+    {
+        boolean granted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                Environment.isExternalStorageManager();
+        preference.setSummary(granted ? R.string.all_files_access_granted :
+                R.string.all_files_access_not_granted);
+    }
+
+    private void openAllFilesAccessSettings()
+    {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
+            return;
+
+        try {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+            intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
+            startActivity(intent);
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+            } catch (Exception e2) {
+                Toast.makeText(requireContext(), R.string.all_files_access_not_granted,
+                        Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    @Override
     public void onSaveInstanceState(Bundle outState)
     {
         super.onSaveInstanceState(outState);
@@ -158,6 +215,12 @@ public class StorageSettingsFragment extends PreferenceFragmentCompat
                 fs.takePermissions(uri);
                 if (dirChooserBindPref.equals(getString(R.string.pref_key_save_downloads_in))) {
                     pref.saveDownloadsIn(uri.toString());
+                    if (pref.downloadEngine() ==
+                            com.tachibana.downloader.core.model.data.entity.DownloadInfo.ENGINE_ARIA2) {
+                        android.widget.Toast.makeText(getActivity(),
+                                R.string.aria2_folder_permission,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
                 } else if (dirChooserBindPref.equals(getString(R.string.pref_key_move_after_download_in))) {
                     pref.moveAfterDownloadIn(uri.toString());
                 }

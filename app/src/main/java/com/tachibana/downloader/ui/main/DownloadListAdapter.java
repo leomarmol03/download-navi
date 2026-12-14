@@ -47,6 +47,7 @@ import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat;
 
 import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.model.data.StatusCode;
+import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.model.data.entity.DownloadPiece;
 import com.tachibana.downloader.core.utils.DateUtils;
 import com.tachibana.downloader.core.utils.MimeTypeUtils;
@@ -199,6 +200,31 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
         }
     }
 
+    private static CharSequence aria2StateText(Context context, int statusCode, int connections)
+    {
+        if (statusCode == StatusCode.STATUS_RUNNING)
+            return connections > 0 ?
+                    context.getString(R.string.aria2_connections_fmt, connections) :
+                    context.getString(R.string.aria2_state_active);
+        if (statusCode == StatusCode.STATUS_PAUSED)
+            return context.getString(R.string.aria2_state_paused);
+        if (statusCode == StatusCode.STATUS_STOPPED)
+            return context.getString(R.string.aria2_state_stopped);
+        if (statusCode == StatusCode.STATUS_PENDING)
+            return context.getString(R.string.aria2_state_waiting);
+        if (statusCode == StatusCode.STATUS_WAITING_TO_RETRY)
+            return context.getString(R.string.aria2_state_retry);
+        if (statusCode == StatusCode.STATUS_WAITING_FOR_NETWORK)
+            return context.getString(R.string.aria2_state_no_network);
+        if (statusCode == StatusCode.STATUS_FETCH_METADATA)
+            return context.getString(R.string.aria2_state_metadata);
+        if (statusCode == StatusCode.STATUS_SUCCESS)
+            return context.getString(R.string.aria2_state_complete);
+        if (StatusCode.isStatusError(statusCode))
+            return context.getString(R.string.aria2_state_error);
+        return context.getString(R.string.aria2_state_idle);
+    }
+
     public static class QueueViewHolder extends ViewHolder
     {
         private final ImageButton pauseButton;
@@ -207,6 +233,7 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
         private AnimatedVectorDrawableCompat currAnim;
         private final ProgressBar progressBar;
         private final ImageButton cancelButton;
+        private final TextView engineLabel;
 
         QueueViewHolder(View itemView)
         {
@@ -216,8 +243,9 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
             pauseToPlayAnim = AnimatedVectorDrawableCompat.create(itemView.getContext(), R.drawable.pause_to_play);
             pauseButton = itemView.findViewById(R.id.pause);
             progressBar = itemView.findViewById(R.id.progress);
-            Utils.colorizeProgressBar(itemView.getContext(), progressBar);
             cancelButton = itemView.findViewById(R.id.cancel);
+            engineLabel = itemView.findViewById(R.id.engine_label);
+            Utils.colorizeProgressBar(itemView.getContext(), progressBar);
         }
 
         void bind(DownloadItem item, QueueClickListener listener)
@@ -238,13 +266,20 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
             int size = item.pieces.size();
             long downloadedBytes = 0;
             long speed = 0;
+            int connections = 0;
             if (size > 0) {
                 for (DownloadPiece piece : item.pieces) {
                     downloadedBytes += item.info.getDownloadedBytes(piece);
                     speed += piece.speed;
+                    connections += piece.connections;
                 }
             }
             long ETA = Utils.calcETA(item.info.totalBytes, downloadedBytes, speed);
+
+            boolean isAria2 = item.info.engine == DownloadInfo.ENGINE_ARIA2;
+            engineLabel.setVisibility(isAria2 ? View.VISIBLE : View.GONE);
+            if (isAria2)
+                engineLabel.setText(aria2StateText(context, item.info.statusCode, connections));
 
             if (item.info.statusCode == StatusCode.STATUS_RUNNING) {
                 progressBar.setVisibility(View.VISIBLE);
@@ -313,6 +348,7 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
     {
         private final ImageView icon;
         private final ImageButton menu;
+        private final TextView engineLabel;
 
         FinishViewHolder(View itemView)
         {
@@ -320,6 +356,7 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
 
             icon = itemView.findViewById(R.id.icon);
             menu = itemView.findViewById(R.id.menu);
+            engineLabel = itemView.findViewById(R.id.engine_label);
         }
 
         void bind(DownloadItem item, FinishClickListener listener)
@@ -365,6 +402,11 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
             }
             icon.setImageDrawable(ContextCompat.getDrawable(context, resId));
 
+            boolean isAria2 = item.info.engine == DownloadInfo.ENGINE_ARIA2;
+            engineLabel.setVisibility(isAria2 ? View.VISIBLE : View.GONE);
+            if (isAria2)
+                engineLabel.setText(aria2StateText(context, item.info.statusCode, 0));
+
             String hostname = Utils.getHostFromUrl(item.info.url);
             status.setText(context.getString(R.string.download_finished_template,
                     (hostname == null ? "" : hostname),
@@ -378,6 +420,7 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
         private final ImageButton resumeButton;
         private final ImageButton menu;
         private final TextView error;
+        private final TextView engineLabel;
 
         ErrorViewHolder(View itemView)
         {
@@ -386,6 +429,7 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
             resumeButton = itemView.findViewById(R.id.resume);
             menu = itemView.findViewById(R.id.menu);
             error = itemView.findViewById(R.id.error);
+            engineLabel = itemView.findViewById(R.id.engine_label);
         }
 
         void bind(DownloadItem item, ErrorClickListener listener)
@@ -415,6 +459,11 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
                     (hostname == null ? "" : hostname),
                     (item.info.totalBytes == -1 ? context.getString(R.string.not_available) :
                             Formatter.formatFileSize(context, item.info.totalBytes))));
+
+            boolean isAria2 = item.info.engine == DownloadInfo.ENGINE_ARIA2;
+            engineLabel.setVisibility(isAria2 ? View.VISIBLE : View.GONE);
+            if (isAria2)
+                engineLabel.setText(aria2StateText(context, item.info.statusCode, 0));
 
             if (StatusCode.isStatusError(item.info.statusCode) && item.info.statusMsg != null) {
                 error.setVisibility(View.VISIBLE);

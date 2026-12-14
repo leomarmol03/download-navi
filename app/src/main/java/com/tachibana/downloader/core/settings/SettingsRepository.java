@@ -217,4 +217,40 @@ public interface SettingsRepository
     boolean askNotificationPermission();
 
     void askNotificationPermission(boolean val);
+
+    /*
+     * Download engine / aria2 settings
+     */
+
+    int downloadEngine();
+
+    void downloadEngine(int val);
+
+    int aria2Split();
+
+    void aria2Split(int val);
+
+    int aria2MaxConnectionPerServer();
+
+    void aria2MaxConnectionPerServer(int val);
+
+    String aria2MinSplitSize();
+
+    void aria2MinSplitSize(String val);
+
+    String aria2FileAllocation();
+
+    void aria2FileAllocation(String val);
+
+    boolean aria2Continue();
+
+    void aria2Continue(boolean val);
+
+    boolean aria2CheckIntegrity();
+
+    void aria2CheckIntegrity(boolean val);
+
+    String aria2CustomOptions();
+
+    void aria2CustomOptions(String val);
 }

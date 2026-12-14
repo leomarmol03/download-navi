@@ -25,6 +25,7 @@ import android.util.Log;
 import androidx.multidex.MultiDexApplication;
 
 import com.tachibana.downloader.core.DownloadNotifier;
+import com.tachibana.downloader.core.log.AppLog;
 import com.tachibana.downloader.ui.errorreport.ErrorReportActivity;
 
 import org.acra.ACRA;
@@ -41,6 +42,9 @@ public class MainApplication extends MultiDexApplication
     public void onCreate()
     {
         super.onCreate();
+
+        AppLog.init(this);
+        AppLog.i(TAG, "App started, version " + BuildConfig.VERSION_NAME);
 
         CoreConfigurationBuilder builder = new CoreConfigurationBuilder();
         builder

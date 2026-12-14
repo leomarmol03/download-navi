@@ -21,6 +21,7 @@
 package com.tachibana.downloader.ui.browser;
 
 import android.annotation.SuppressLint;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -34,7 +35,10 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.inputmethod.InputMethodManager;
+import android.webkit.CookieManager;
+import android.webkit.WebStorage;
 import android.webkit.WebView;
+import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -62,6 +66,7 @@ import com.tachibana.downloader.ui.adddownload.AddDownloadActivity;
 import com.tachibana.downloader.ui.adddownload.AddInitParams;
 import com.tachibana.downloader.ui.browser.bookmarks.BrowserBookmarksActivity;
 import com.tachibana.downloader.ui.browser.bookmarks.EditBookmarkActivity;
+import com.tachibana.downloader.ui.main.MainActivity;
 import com.tachibana.downloader.ui.settings.SettingsActivity;
 
 import net.yslibrary.android.keyboardvisibilityevent.KeyboardVisibilityEvent;
@@ -155,8 +160,26 @@ public class BrowserActivity extends AppCompatActivity
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe((request) -> {
                     viewModel.stopLoading(webView);
-                    showAddDownloadDialog(request.getUrl());
+                    showAddDownloadDialog(request);
                 }));
+    }
+
+    private void showAddDownloadDialog(BrowserViewModel.DownloadRequest request)
+    {
+        if (request == null || request.getUrl() == null)
+            return;
+
+        AddInitParams initParams = new AddInitParams();
+        initParams.url = request.getUrl();
+        initParams.userAgent = request.getUserAgent();
+        initParams.mimeType = request.getMimeType();
+        initParams.cookie = request.getCookie();
+        initParams.referer = viewModel.url.get();
+        initParams.engine = viewModel.pref.downloadEngine();
+
+        Intent i = new Intent(this, AddDownloadActivity.class);
+        i.putExtra(AddDownloadActivity.TAG_INIT_PARAMS, initParams);
+        startActivityForResult(i, 0);
     }
 
     private void showAddDownloadDialog(String url)
@@ -166,6 +189,13 @@ public class BrowserActivity extends AppCompatActivity
 
         AddInitParams initParams = new AddInitParams();
         initParams.url = url;
+        try {
+            initParams.cookie = CookieManager.getInstance().getCookie(url);
+        } catch (Exception e) {
+            Log.w(TAG, "Unable to read cookies: " + e.getMessage());
+        }
+        initParams.referer = viewModel.url.get();
+        initParams.engine = viewModel.pref.downloadEngine();
 
         Intent i = new Intent(this, AddDownloadActivity.class);
         i.putExtra(AddDownloadActivity.TAG_INIT_PARAMS, initParams);
@@ -447,9 +477,50 @@ public class BrowserActivity extends AppCompatActivity
             finish();
         } else if (itemId == R.id.start_page_menu) {
             viewModel.loadStartPage(webView);
+        } else if (itemId == R.id.downloads_menu) {
+            startActivity(new Intent(this, MainActivity.class));
+        } else if (itemId == R.id.find_in_page_menu) {
+            showFindInPageDialog();
+        } else if (itemId == R.id.clear_data_menu) {
+            clearBrowsingData();
         }
 
         return true;
+    }
+
+    private void showFindInPageDialog()
+    {
+        EditText input = new EditText(this);
+        input.setHint(R.string.browser_find_hint);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.browser_find_in_page)
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    String query = input.getText().toString();
+                    if (TextUtils.isEmpty(query))
+                        return;
+                    webView.setFindListener((activeMatchOrdinal, numberOfMatches, isDoneCounting) -> {
+                        if (isDoneCounting && numberOfMatches == 0)
+                            Toast.makeText(this, R.string.browser_find_no_results,
+                                    Toast.LENGTH_SHORT).show();
+                    });
+                    webView.findAllAsync(query);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void clearBrowsingData()
+    {
+        CookieManager.getInstance().removeAllCookies(null);
+        CookieManager.getInstance().flush();
+        WebStorage.getInstance().deleteAllData();
+        webView.clearCache(true);
+        webView.clearHistory();
+        webView.clearFormData();
+        Snackbar.make(coordinatorLayout, R.string.browser_clear_data_done,
+                Snackbar.LENGTH_SHORT).show();
     }
     private void makeShareDialog(String url)
     {

@@ -44,4 +44,19 @@
 
     <!-- About dialog -->
     <string name="about_changelog_link" translatable="false">https://github.com/TachibanaGeneralLaboratories/download-navi/blob/master/NEWS.md</string>
+
+    <string-array name="pref_download_engine_entries" translatable="false">
+        <item>@string/download_engine_native</item>
+        <item>@string/download_engine_aria2</item>
+    </string-array>
+    <string-array name="pref_download_engine_entry_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+    </string-array>
+    <string-array name="aria2_file_allocation_values" translatable="false">
+        <item>none</item>
+        <item>prealloc</item>
+        <item>trunc</item>
+        <item>falloc</item>
+    </string-array>
 </resources>

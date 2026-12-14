@@ -37,6 +37,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.databinding.ObservableBoolean;
 import androidx.databinding.ObservableField;
 import androidx.lifecycle.AndroidViewModel;
@@ -130,8 +131,11 @@ public class BrowserViewModel extends AndroidViewModel
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
         settings.setGeolocationEnabled(false);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+            CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         }
 
         initUserAgent(settings);
@@ -384,23 +388,74 @@ public class BrowserViewModel extends AndroidViewModel
                                     String mimeType,
                                     long contentLength)
         {
-            downloadRequestEvent.onNext(new DownloadRequest(url));
+            String cookie = null;
+            try {
+                cookie = CookieManager.getInstance().getCookie(url);
+            } catch (Exception e) {
+                Log.w(TAG, "Unable to read cookies: " + e.getMessage());
+            }
+            downloadRequestEvent.onNext(new DownloadRequest(url, userAgent,
+                    contentDisposition, mimeType, contentLength, cookie));
         }
     };
 
     public static class DownloadRequest
     {
         private final String url;
+        private final String userAgent;
+        private final String contentDisposition;
+        private final String mimeType;
+        private final long contentLength;
+        private final String cookie;
 
-        private DownloadRequest(@NonNull String url)
+        private DownloadRequest(@NonNull String url,
+                                @Nullable String userAgent,
+                                @Nullable String contentDisposition,
+                                @Nullable String mimeType,
+                                long contentLength,
+                                @Nullable String cookie)
         {
             this.url = url;
+            this.userAgent = userAgent;
+            this.contentDisposition = contentDisposition;
+            this.mimeType = mimeType;
+            this.contentLength = contentLength;
+            this.cookie = cookie;
         }
 
         @NonNull
         public String getUrl()
         {
             return url;
+        }
+
+        @Nullable
+        public String getUserAgent()
+        {
+            return userAgent;
+        }
+
+        @Nullable
+        public String getContentDisposition()
+        {
+            return contentDisposition;
+        }
+
+        @Nullable
+        public String getMimeType()
+        {
+            return mimeType;
+        }
+
+        public long getContentLength()
+        {
+            return contentLength;
+        }
+
+        @Nullable
+        public String getCookie()
+        {
+            return cookie;
         }
     }
 }
