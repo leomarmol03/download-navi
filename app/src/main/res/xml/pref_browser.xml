@@ -37,6 +37,12 @@
             android:title="@string/pref_browser_allow_popup_windows_title"
             android:persistent="false" />
 
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_browser_ad_block"
+            android:title="@string/pref_browser_ad_block_title"
+            android:summary="@string/pref_browser_ad_block_summary"
+            android:persistent="false" />
+
         <PreferenceCategory
             android:title="@string/pref_browser_cookies_category">
 

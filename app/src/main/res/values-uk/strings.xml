@@ -181,7 +181,6 @@
     <string name="detail_downloaded">Завантажено</string>
     <!-- downloaded/total (percent) -->
     <string name="detail_downloaded_format">%1$s/%2$s (%3$d%%)</string>
-    <string name="detail_pieces">Частин</string>
     <string name="detail_date_added">Дата додавання</string>
     <string name="detail_user_agent">User agent</string>
     <string name="detail_md5_hash_sum">MD5</string>

@@ -178,7 +178,6 @@
     <string name="detail_downloaded">ダウンロード完了</string>
     <!-- downloaded/total (percent) -->
     <string name="detail_downloaded_format">%1$s/%2$s (%3$d%%)</string>
-    <string name="detail_pieces">分割</string>
     <string name="detail_date_added">追加した日付</string>
     <string name="detail_user_agent">ユーザーエージェント</string>
     <string name="detail_md5_hash_sum">MD5</string>

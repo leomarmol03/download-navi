@@ -34,6 +34,8 @@ public class DownloadDetailsInfo extends BaseObservable
     private String md5Hash;
     private String sha256Hash;
     private long storageFreeSpace = -1;
+    private int aria2Connections;
+    private long aria2Speed;
     private HashSumState md5State = HashSumState.UNKNOWN;
     private HashSumState sha256State = HashSumState.UNKNOWN;
 
@@ -129,6 +131,30 @@ public class DownloadDetailsInfo extends BaseObservable
     }
 
     @Bindable
+    public int getAria2Connections()
+    {
+        return aria2Connections;
+    }
+
+    public void setAria2Connections(int aria2Connections)
+    {
+        this.aria2Connections = aria2Connections;
+        notifyPropertyChanged(BR.aria2Connections);
+    }
+
+    @Bindable
+    public long getAria2Speed()
+    {
+        return aria2Speed;
+    }
+
+    public void setAria2Speed(long aria2Speed)
+    {
+        this.aria2Speed = aria2Speed;
+        notifyPropertyChanged(BR.aria2Speed);
+    }
+
+    @Bindable
     public long getStorageFreeSpace()
     {
         return storageFreeSpace;
@@ -150,6 +176,8 @@ public class DownloadDetailsInfo extends BaseObservable
                 ", md5Hash='" + md5Hash + '\'' +
                 ", sha256Hash='" + sha256Hash + '\'' +
                 ", storageFreeSpace=" + storageFreeSpace +
+                ", aria2Connections=" + aria2Connections +
+                ", aria2Speed=" + aria2Speed +
                 ", md5State=" + md5State +
                 ", sha256State=" + sha256State +
                 '}';

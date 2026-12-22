@@ -33,7 +33,6 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.RepositoryHelper;
-import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.settings.SettingsRepository;
 import com.tachibana.downloader.core.utils.Utils;
 import com.tachibana.downloader.ui.BaseAlertDialog;
@@ -148,12 +147,6 @@ public class AddDownloadActivity extends AppCompatActivity
             params.unmeteredConnectionsOnly = localPref.getBoolean(
                     getString(R.string.add_download_unmetered_only_flag),
                     false
-            );
-        }
-        if (params.numPieces == null) {
-            params.numPieces = localPref.getInt(
-                    getString(R.string.add_download_num_pieces),
-                    DownloadInfo.MIN_PIECES
             );
         }
         if (params.uncompressArchive == null) {

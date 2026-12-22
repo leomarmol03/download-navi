@@ -5,14 +5,14 @@ android {
     compileSdkVersion 33
     defaultConfig {
         applicationId 'com.tachibana.downloader'
-        minSdkVersion 19
+        minSdkVersion 21
         targetSdkVersion 33
-        versionCode 20
+        versionCode 26
         /*
          * Convection:
          *  major.minor.[revision][-some_info]
          */
-        versionName '2.0'
+        versionName '2.6'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled true
@@ -42,6 +42,15 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             if (System.getenv("RELEASE_KEYSTORE") != null && !System.getenv("RELEASE_KEYSTORE").isEmpty())
                 signingConfig signingConfigs.release
+        }
+    }
+
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a'
+            universalApk false
         }
     }
 
@@ -85,6 +94,7 @@ def ROOM_VERSION = '2.5.1'
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
+    implementation files('libs/tdlib.aar')
 
     /* Testing */
     testImplementation 'junit:junit:4.13.2'

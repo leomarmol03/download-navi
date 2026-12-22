@@ -70,3 +70,10 @@ captures/
 
 # Android NDK build stuff
 .externalNativeBuild
+
+.signing/
+
+# Local build outputs and agent state
+dist/
+.openhands/
+DownloadNavi-*.sha256

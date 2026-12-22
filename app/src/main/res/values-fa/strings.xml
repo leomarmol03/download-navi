@@ -174,7 +174,6 @@
     <string name="detail_downloaded">بارگیری شده</string>
     <!-- downloaded/total (percent) -->
     <string name="detail_downloaded_format">%1$s/%2$s (⁦%3$d٪⁩)</string>
-    <string name="detail_pieces">تکه‎‌ها</string>
     <string name="detail_date_added">تاریخ افزوده شدن</string>
     <string name="detail_user_agent">عامل کاربر</string>
     <string name="detail_md5_hash_sum">MD5</string>

@@ -43,8 +43,6 @@ public class AddInitParams implements Parcelable
     @Nullable
     public Boolean replaceFile;
     @Nullable
-    public Integer numPieces;
-    @Nullable
     public Boolean uncompressArchive;
     @Nullable
     public String cookie;
@@ -52,8 +50,6 @@ public class AddInitParams implements Parcelable
     public String referer;
     @Nullable
     public String mimeType;
-    @Nullable
-    public Integer engine;
     @Nullable
     public String aria2Options;
 
@@ -78,10 +74,6 @@ public class AddInitParams implements Parcelable
         if (replaceFileVal != -1) {
             replaceFile = replaceFileVal > 0;
         }
-        int numPiecesVal = source.readInt();
-        if (numPiecesVal != -1) {
-            numPieces = numPiecesVal;
-        }
         byte uncompressArchiveVal = source.readByte();
         if (uncompressArchiveVal != -1) {
             uncompressArchive = uncompressArchiveVal > 0;
@@ -89,9 +81,6 @@ public class AddInitParams implements Parcelable
         cookie = source.readString();
         referer = source.readString();
         mimeType = source.readString();
-        int engineVal = source.readInt();
-        if (engineVal != -1)
-            engine = engineVal;
         aria2Options = source.readString();
     }
 
@@ -124,11 +113,6 @@ public class AddInitParams implements Parcelable
         } else {
             dest.writeByte((byte)(replaceFile ? 1 : 0));
         }
-        if (numPieces == null) {
-            dest.writeInt(-1);
-        } else {
-            dest.writeInt(numPieces);
-        }
         if (uncompressArchive == null) {
             dest.writeByte((byte)-1);
         } else {
@@ -137,7 +121,6 @@ public class AddInitParams implements Parcelable
         dest.writeString(cookie);
         dest.writeString(referer);
         dest.writeString(mimeType);
-        dest.writeInt(engine == null ? -1 : engine);
         dest.writeString(aria2Options);
     }
 
@@ -168,12 +151,10 @@ public class AddInitParams implements Parcelable
                 ", unmeteredConnectionsOnly=" + unmeteredConnectionsOnly +
                 ", retry=" + retry +
                 ", replaceFile=" + replaceFile +
-                ", numPieces=" + numPieces +
                 ", uncompressArchive=" + uncompressArchive +
                 ", cookie='" + cookie + '\'' +
                 ", referer='" + referer + '\'' +
                 ", mimeType='" + mimeType + '\'' +
-                ", engine=" + engine +
                 ", aria2Options='" + aria2Options + '\'' +
                 '}';
     }

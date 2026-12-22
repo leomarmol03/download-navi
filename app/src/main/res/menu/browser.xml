@@ -51,6 +51,18 @@
         android:title="@string/browser_find_in_page"
         app:showAsAction="never" />
 
+    <item android:id="@+id/webview_info_menu"
+        android:title="@string/browser_webview_info"
+        app:showAsAction="never" />
+
+    <item android:id="@+id/export_cookies_menu"
+        android:title="@string/browser_export_cookies"
+        app:showAsAction="never" />
+
+    <item android:id="@+id/import_cookies_menu"
+        android:title="@string/browser_import_cookies"
+        app:showAsAction="never" />
+
     <item android:id="@+id/clear_data_menu"
         android:title="@string/browser_clear_data"
         app:showAsAction="never" />

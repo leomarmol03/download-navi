@@ -108,7 +108,6 @@
     <string name="download_details">Detaljer</string>
     <string name="home_directory">Hem</string>
     <string name="file_name">Filnamn</string>
-    <string name="detail_pieces">Delar</string>
     <string name="add_download_error_invalid_url">Kan inte lägga till nedladdning: felaktig URL</string>
     <string name="drawer_category_audio">Ljud</string>
     <string name="error_dialog_new_folder">Kan inte skapa en ny mapp</string>

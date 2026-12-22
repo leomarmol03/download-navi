@@ -23,6 +23,7 @@ package com.tachibana.downloader.ui.browser;
 import android.annotation.TargetApi;
 import android.app.Application;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
@@ -31,6 +32,8 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
@@ -50,6 +53,7 @@ import com.tachibana.downloader.core.settings.SettingsRepository;
 import com.tachibana.downloader.core.storage.BrowserRepository;
 import com.tachibana.downloader.core.utils.Utils;
 
+import java.io.ByteArrayInputStream;
 import java.util.HashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -82,6 +86,14 @@ public class BrowserViewModel extends AndroidViewModel
     private String desktopUserAgent;
     private boolean isDesktopMode = false;
     private final HashMap<String, String> requestHeaders;
+    @Nullable
+    private FileChooserHandler fileChooserHandler;
+
+    public interface FileChooserHandler
+    {
+        void onShowFileChooser(@NonNull ValueCallback<Uri[]> callback,
+                               @NonNull WebChromeClient.FileChooserParams params);
+    }
 
     public enum UrlFetchState
     {
@@ -133,6 +145,19 @@ public class BrowserViewModel extends AndroidViewModel
         settings.setGeolocationEnabled(false);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setBlockNetworkImage(false);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setDefaultTextEncodingName("UTF-8");
+        settings.setSaveFormData(true);
+        settings.setBlockNetworkLoads(false);
+        settings.setMinimumFontSize(1);
+        settings.setMinimumLogicalFontSize(1);
+        settings.setTextZoom(100);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            settings.setSafeBrowsingEnabled(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
@@ -159,12 +184,17 @@ public class BrowserViewModel extends AndroidViewModel
             mobileUserAgent = matcher.group(1) + mobileDevice + matcher.group(3);
             desktopUserAgent = matcher.group(1) + DESKTOP_DEVICE + matcher.group(3)
                     .replace(" Mobile ", " ");
-            settings.setUserAgentString(mobileDevice);
+            settings.setUserAgentString(mobileUserAgent);
         } else {
             Log.e(TAG, "Couldn't parse the user agent: " + userAgent);
             mobileUserAgent = settings.getUserAgentString();
             desktopUserAgent = DESKTOP_USER_AGENT_FALLBACK;
         }
+    }
+
+    public void setFileChooserHandler(@Nullable FileChooserHandler handler)
+    {
+        fileChooserHandler = handler;
     }
 
     void applyPrefs(@NonNull WebView webView)
@@ -229,8 +259,8 @@ public class BrowserViewModel extends AndroidViewModel
         WebSettings settings = webView.getSettings();
 
         settings.setUserAgentString((enable ? desktopUserAgent : mobileUserAgent));
-        settings.setUseWideViewPort(enable);
-        settings.setLoadWithOverviewMode(enable);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
     }
 
     boolean isDesktopMode()
@@ -324,6 +354,29 @@ public class BrowserViewModel extends AndroidViewModel
             return validateAndLoad(view, url);
         }
 
+        @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request)
+        {
+            if (!request.isForMainFrame() && pref.browserAdBlock() &&
+                    BrowserAdBlocker.isBlocked(request.getUrl().toString()))
+                return emptyResponse();
+            return super.shouldInterceptRequest(view, request);
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, String url)
+        {
+            if (pref.browserAdBlock() && BrowserAdBlocker.isBlocked(url))
+                return emptyResponse();
+            return super.shouldInterceptRequest(view, url);
+        }
+
+        private WebResourceResponse emptyResponse()
+        {
+            return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+        }
+
         private boolean validateAndLoad(WebView view, String url) {
             if (Patterns.WEB_URL.matcher(url).matches()) {
                 view.loadUrl(url);
@@ -357,16 +410,10 @@ public class BrowserViewModel extends AndroidViewModel
 
             if (!requestStop)
                 urlFetchState.postValue(UrlFetchState.PAGE_FINISHED);
+
+            CookieManager.getInstance().flush();
         }
 
-        @Override
-        public void onLoadResource(WebView view, String url) {
-            super.onLoadResource(view, url);
-            view.evaluateJavascript("var v = document.querySelector('meta[name=\"viewport\"]');" +
-                    "if (v) v.setAttribute('content', 'width=1024, initial-scale=' + (window.screen.width / 1024));",
-                    null
-            );
-        }
     };
 
     private final WebChromeClient webChromeClient = new WebChromeClient() {
@@ -377,6 +424,17 @@ public class BrowserViewModel extends AndroidViewModel
 
             if (!requestStop)
                 urlFetchState.postValue(UrlFetchState.FETCHING.progress(newProgress));
+        }
+
+        @Override
+        public boolean onShowFileChooser(WebView webView,
+                                         ValueCallback<Uri[]> filePathCallback,
+                                         FileChooserParams fileChooserParams)
+        {
+            if (fileChooserHandler == null)
+                return false;
+            fileChooserHandler.onShowFileChooser(filePathCallback, fileChooserParams);
+            return true;
         }
     };
 

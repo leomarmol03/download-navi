@@ -13,6 +13,16 @@
         android:icon="@drawable/ic_earth_menu_24dp"
         android:title="@string/browser" />
 
+    <item android:id="@+id/telegram_menu"
+        app:showAsAction="ifRoom"
+        android:icon="@drawable/ic_telegram_menu_24dp"
+        android:title="@string/telegram" />
+
+    <item android:id="@+id/aria2_panel_menu"
+        app:showAsAction="ifRoom"
+        android:icon="@drawable/ic_file_download_menu_24dp"
+        android:title="@string/aria2_panel_open" />
+
     <item android:id="@+id/pause_all_menu"
         android:title="@string/pause_all" />
 

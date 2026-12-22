@@ -249,6 +249,9 @@ public final class Aria2Daemon
         cmd.add("--log-level=warn");
         cmd.add("--log=" + logFile.getAbsolutePath());
         cmd.add("--summary-interval=0");
+        cmd.add("--auto-save-interval=30");
+        cmd.add("--disk-cache=32M");
+        cmd.add("--max-overall-upload-limit=0");
         if (pref.speedLimit() > 0)
             cmd.add("--max-overall-download-limit=" + (pref.speedLimit() * 1024L));
 

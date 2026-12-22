@@ -99,9 +99,16 @@ public class DownloadDetailsViewModel extends AndroidViewModel
 
         info.setDownloadInfo(infoAndPieces.info);
         long downloadedBytes = 0;
-        for (DownloadPiece piece : infoAndPieces.pieces)
+        long speed = 0;
+        int connections = 0;
+        for (DownloadPiece piece : infoAndPieces.pieces) {
             downloadedBytes += infoAndPieces.info.getDownloadedBytes(piece);
+            speed += piece.speed;
+            connections += piece.connections;
+        }
         info.setDownloadedBytes(downloadedBytes);
+        info.setAria2Speed(speed);
+        info.setAria2Connections(connections);
 
         if (firstUpdate)
             initMutableParams();

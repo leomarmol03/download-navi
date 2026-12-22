@@ -104,6 +104,13 @@ public class BrowserSettingsFragment extends PreferenceFragmentCompat
             bindOnPreferenceChangeListener(allowPopupWindows);
         }
 
+        String keyAdBlock = getString(R.string.pref_key_browser_ad_block);
+        SwitchPreferenceCompat adBlock = findPreference(keyAdBlock);
+        if (adBlock != null) {
+            adBlock.setChecked(pref.browserAdBlock());
+            bindOnPreferenceChangeListener(adBlock);
+        }
+
         String keyDoNotTrack = getString(R.string.pref_key_browser_do_not_track);
         SwitchPreferenceCompat doNotTrack = findPreference(keyDoNotTrack);
         if (doNotTrack != null) {
@@ -211,6 +218,9 @@ public class BrowserSettingsFragment extends PreferenceFragmentCompat
 
         } else if (preference.getKey().equals(getString(R.string.pref_key_browser_allow_popup_windows))) {
             pref.browserAllowPopupWindows((boolean)newValue);
+
+        } else if (preference.getKey().equals(getString(R.string.pref_key_browser_ad_block))) {
+            pref.browserAdBlock((boolean)newValue);
 
         } else if (preference.getKey().equals(getString(R.string.pref_key_browser_do_not_track))) {
             pref.browserDoNotTrack((boolean)newValue);

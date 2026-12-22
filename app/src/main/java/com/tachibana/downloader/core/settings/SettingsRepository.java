@@ -174,6 +174,10 @@ public interface SettingsRepository
 
     void browserAllowPopupWindows(boolean val);
 
+    boolean browserAdBlock();
+
+    void browserAdBlock(boolean val);
+
     boolean browserLauncherIcon();
 
     void browserLauncherIcon(boolean val);
@@ -221,10 +225,6 @@ public interface SettingsRepository
     /*
      * Download engine / aria2 settings
      */
-
-    int downloadEngine();
-
-    void downloadEngine(int val);
 
     int aria2Split();
 

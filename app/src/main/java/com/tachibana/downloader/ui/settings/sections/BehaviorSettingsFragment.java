@@ -175,12 +175,6 @@ public class BehaviorSettingsFragment extends PreferenceFragmentCompat
 
     private void initAria2Settings()
     {
-        ListPreference engine = findPreference(getString(R.string.pref_key_download_engine));
-        if (engine != null) {
-            engine.setValue(String.valueOf(pref.downloadEngine()));
-            bindOnPreferenceChangeListener(engine);
-        }
-
         EditTextPreference split = findPreference(getString(R.string.pref_key_aria2_split));
         if (split != null) {
             String value = String.valueOf(pref.aria2Split());
@@ -430,13 +424,6 @@ public class BehaviorSettingsFragment extends PreferenceFragmentCompat
                 value = Integer.parseInt((String)newValue);
             pref.timeout(value);
             preference.setSummary(Integer.toString(value));
-
-        } else if(preference.getKey().equals(getString(R.string.pref_key_download_engine))) {
-            try {
-                pref.downloadEngine(Integer.parseInt((String)newValue));
-            } catch (NumberFormatException e) {
-                pref.downloadEngine(0);
-            }
 
         } else if(preference.getKey().equals(getString(R.string.pref_key_aria2_split))) {
             int value = 16;

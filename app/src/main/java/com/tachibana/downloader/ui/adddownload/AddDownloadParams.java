@@ -27,7 +27,6 @@ import androidx.databinding.BaseObservable;
 import androidx.databinding.Bindable;
 import androidx.databinding.library.baseAdapters.BR;
 
-import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 
 public class AddDownloadParams extends BaseObservable
 {
@@ -43,7 +42,6 @@ public class AddDownloadParams extends BaseObservable
     private String etag;
     private String referer;
     private String userAgent;
-    private int numPieces = DownloadInfo.MIN_PIECES;
     private long totalBytes = -1;
     private boolean unmeteredConnectionsOnly;
     private boolean partialSupport = true;
@@ -51,8 +49,6 @@ public class AddDownloadParams extends BaseObservable
     private boolean replaceFile;
     private String checksum;
     private boolean uncompressArchive;
-    /* Engine used for this download (DownloadInfo.ENGINE_*) */
-    private int engine = DownloadInfo.ENGINE_NATIVE;
     private String cookie;
     private int aria2Split = 16;
     private int aria2MaxConnectionPerServer = 16;
@@ -177,18 +173,6 @@ public class AddDownloadParams extends BaseObservable
     }
 
     @Bindable
-    public int getNumPieces()
-    {
-        return numPieces;
-    }
-
-    public void setNumPieces(int numPieces)
-    {
-        this.numPieces = numPieces;
-        notifyPropertyChanged(BR.numPieces);
-    }
-
-    @Bindable
     public long getTotalBytes()
     {
         return totalBytes;
@@ -266,18 +250,6 @@ public class AddDownloadParams extends BaseObservable
     public void setUncompressArchive(boolean uncompressArchive) {
         this.uncompressArchive = uncompressArchive;
         notifyPropertyChanged(BR.uncompressArchive);
-    }
-
-    @Bindable
-    public int getEngine()
-    {
-        return engine;
-    }
-
-    public void setEngine(int engine)
-    {
-        this.engine = engine;
-        notifyPropertyChanged(BR.engine);
     }
 
     public String getCookie()
@@ -404,7 +376,6 @@ public class AddDownloadParams extends BaseObservable
                 ", etag='" + etag + '\'' +
                 ", referer='" + referer + '\'' +
                 ", userAgent='" + userAgent + '\'' +
-                ", numPieces=" + numPieces +
                 ", totalBytes=" + totalBytes +
                 ", unmeteredConnectionsOnly=" + unmeteredConnectionsOnly +
                 ", partialSupport=" + partialSupport +
@@ -412,7 +383,6 @@ public class AddDownloadParams extends BaseObservable
                 ", replaceFile=" + replaceFile +
                 ", checksum='" + checksum + '\'' +
                 ", uncompressArchive=" + uncompressArchive +
-                ", engine=" + engine +
                 ", aria2Split=" + aria2Split +
                 ", aria2MaxConnectionPerServer=" + aria2MaxConnectionPerServer +
                 ", aria2MinSplitSize='" + aria2MinSplitSize + '\'' +

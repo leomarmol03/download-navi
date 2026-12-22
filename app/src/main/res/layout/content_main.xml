@@ -41,4 +41,19 @@
         app:srcCompat="@drawable/ic_add_black_24dp"
         android:focusable="true"
         android:contentDescription="@string/add" />
+
+    <View
+        android:id="@+id/aria2_edge_handle"
+        android:layout_width="24dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:layout_marginBottom="88dp"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:focusable="false" />
+
+    <include
+        layout="@layout/view_aria2_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

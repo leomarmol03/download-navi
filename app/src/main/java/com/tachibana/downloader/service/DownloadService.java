@@ -59,7 +59,8 @@ public class DownloadService extends Service
     @SuppressWarnings("unused")
     private static final String TAG = DownloadService.class.getSimpleName();
 
-    private static final int FOREGROUND_NOTIFICATION_ID = 1;
+    public static final int FOREGROUND_NOTIFICATION_ID = 1;
+    private static volatile boolean foregroundActive;
     private static final int APPLYING_PARAMS_NOTIFICATION_ID = 2;
     public static final String ACTION_SHUTDOWN = "com.tachibana.downloader.service.DownloadService.ACTION_SHUTDOWN";
     public static final String ACTION_RUN_DOWNLOAD = "com.tachibana.downloader.service.ACTION_RUN_DOWNLOAD";
@@ -143,6 +144,7 @@ public class DownloadService extends Service
         isAlreadyRunning = false;
         setKeepCpuAwake(false);
 
+        foregroundActive = false;
         stopForeground(true);
         stopSelf();
     }
@@ -152,6 +154,7 @@ public class DownloadService extends Service
     {
         super.onDestroy();
 
+        foregroundActive = false;
         Log.i(TAG, "Stop " + TAG);
     }
 
@@ -260,6 +263,11 @@ public class DownloadService extends Service
         }
     }
 
+    public static boolean isForegroundActive()
+    {
+        return foregroundActive;
+    }
+
     private void makeForegroundNotify()
     {
         /* For starting main activity */
@@ -282,7 +290,10 @@ public class DownloadService extends Service
                 DownloadNotifier.FOREGROUND_NOTIFY_CHAN_ID)
                 .setSmallIcon(R.drawable.ic_app_notification)
                 .setContentIntent(startupPendingIntent)
-                .setContentTitle(getString(R.string.app_running_in_the_background))
+                .setContentTitle(getString(R.string.download_running))
+                .setContentText(getString(R.string.aria2_notification_preparing))
+                .setProgress(100, 0, true)
+                .setOnlyAlertOnce(true)
                 .setWhen(System.currentTimeMillis());
 
         foregroundNotify.addAction(makePauseAllAction());
@@ -294,6 +305,7 @@ public class DownloadService extends Service
 
         /* Disallow killing the service process by system */
         startForeground(FOREGROUND_NOTIFICATION_ID, foregroundNotify.build());
+        foregroundActive = true;
     }
 
     private NotificationCompat.Action makePauseAllAction()

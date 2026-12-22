@@ -99,6 +99,7 @@ public class SettingsRepositoryImpl implements SettingsRepository
         /* Browser settings */
         static final boolean browserAllowJavaScript = true;
         static final boolean browserAllowPopupWindows = false;
+        static final boolean browserAdBlock = true;
         static final boolean browserLauncherIcon = false;
         static final boolean browserEnableCaching = true;
         static final boolean browserEnableCookies = true;
@@ -111,7 +112,6 @@ public class SettingsRepositoryImpl implements SettingsRepository
         static final boolean askDisableBatteryOptimization = true;
         static final boolean askNotificationPermission = true;
         /* Download engine / aria2 settings */
-        static final int downloadEngine = com.tachibana.downloader.core.model.data.entity.DownloadInfo.ENGINE_NATIVE;
         static final int aria2Split = 16;
         static final int aria2MaxConnectionPerServer = 16;
         static final String aria2MinSplitSize = "1M";
@@ -612,6 +612,21 @@ public class SettingsRepositoryImpl implements SettingsRepository
     }
 
     @Override
+    public boolean browserAdBlock()
+    {
+        return pref.getBoolean(appContext.getString(R.string.pref_key_browser_ad_block),
+                Default.browserAdBlock);
+    }
+
+    @Override
+    public void browserAdBlock(boolean val)
+    {
+        pref.edit()
+                .putBoolean(appContext.getString(R.string.pref_key_browser_ad_block), val)
+                .apply();
+    }
+
+    @Override
     public boolean browserLauncherIcon()
     {
         return pref.getBoolean(appContext.getString(R.string.pref_key_browser_launcher_icon),
@@ -767,21 +782,6 @@ public class SettingsRepositoryImpl implements SettingsRepository
     public void askNotificationPermission(boolean val) {
         pref.edit()
                 .putBoolean(appContext.getString(R.string.pref_key_ask_notification_permission), val)
-                .apply();
-    }
-
-    @Override
-    public int downloadEngine()
-    {
-        return pref.getInt(appContext.getString(R.string.pref_key_download_engine),
-                Default.downloadEngine);
-    }
-
-    @Override
-    public void downloadEngine(int val)
-    {
-        pref.edit()
-                .putInt(appContext.getString(R.string.pref_key_download_engine), val)
                 .apply();
     }
 

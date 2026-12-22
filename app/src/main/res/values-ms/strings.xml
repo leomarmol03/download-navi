@@ -244,7 +244,6 @@
     <string name="error_verify_checksum">Checksum tidak sah</string>
     <string name="system_manager">Pengurus sistem</string>
     <string name="detail_downloaded_format">%1$s/%2$s (%3$d%%)</string>
-    <string name="detail_pieces">Kepingan</string>
     <string name="detail_date_added">Tarikh ditambah</string>
     <string name="detail_sha256_hash_sum">SHA-256</string>
     <string name="text_copied_to_clipboard">Teks disalin ke papan klip</string>

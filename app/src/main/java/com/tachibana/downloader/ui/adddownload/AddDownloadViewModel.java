@@ -28,13 +28,13 @@ import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.text.TextUtils;
+import android.webkit.CookieManager;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.databinding.Observable;
 import androidx.databinding.ObservableBoolean;
-import androidx.databinding.ObservableInt;
 import androidx.databinding.library.baseAdapters.BR;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
@@ -86,7 +86,6 @@ public class AddDownloadViewModel extends AndroidViewModel
     private final DownloadEngine engine;
     public AddDownloadParams params = new AddDownloadParams();
     public MutableLiveData<FetchState> fetchState = new MutableLiveData<>();
-    public ObservableInt maxNumPieces = new ObservableInt(DownloadInfo.MAX_PIECES);
     public ObservableBoolean showClipboardButton = new ObservableBoolean(false);
     public SystemFacade systemFacade;
     public FileSystemFacade fs;
@@ -173,11 +172,6 @@ public class AddDownloadViewModel extends AndroidViewModel
         params.setReplaceFile(
                 initParams.replaceFile != null && initParams.replaceFile
         );
-        params.setNumPieces(
-                initParams.numPieces == null ?
-                        DownloadInfo.MIN_PIECES :
-                        initParams.numPieces
-        );
         params.setUncompressArchive(
                 initParams.uncompressArchive != null && initParams.uncompressArchive
         );
@@ -186,13 +180,6 @@ public class AddDownloadViewModel extends AndroidViewModel
             params.setReferer(initParams.referer);
         if (initParams.mimeType != null)
             params.setMimeType(initParams.mimeType);
-
-        int engine = initParams.engine != null ? initParams.engine : pref.downloadEngine();
-        if (TorrentUtils.isTorrentLike(initParams.url))
-            engine = DownloadInfo.ENGINE_ARIA2;
-        if (engine == DownloadInfo.ENGINE_ARIA2 && !aria2Available.get())
-            engine = DownloadInfo.ENGINE_NATIVE;
-        params.setEngine(engine);
 
         if (TorrentUtils.isMagnet(initParams.url) && TextUtils.isEmpty(initParams.fileName))
             params.setFileName(TorrentUtils.magnetDisplayName(initParams.url));
@@ -499,11 +486,6 @@ public class AddDownloadViewModel extends AndroidViewModel
                 conn.getHeaderField("Content-Range") != null
         );
 
-        /* The number of pieces can't be more than the number of bytes */
-        long total = params.getTotalBytes();
-        if (total > 0)
-            maxNumPieces.set(total < maxNumPieces.get() ? (int)total : DownloadInfo.MAX_PIECES);
-
         return false;
     }
 
@@ -530,8 +512,18 @@ public class AddDownloadViewModel extends AndroidViewModel
         if (!TextUtils.isEmpty(params.getReferer())) {
             headers.add(new Header(info.id, "Referer", params.getReferer()));
         }
-        if (!TextUtils.isEmpty(params.getCookie())) {
-            headers.add(new Header(info.id, "Cookie", params.getCookie()));
+        String cookie = params.getCookie();
+        if (TextUtils.isEmpty(cookie)) {
+            try {
+                cookie = CookieManager.getInstance().getCookie(info.url);
+                if (TextUtils.isEmpty(cookie) && !TextUtils.isEmpty(params.getReferer()))
+                    cookie = CookieManager.getInstance().getCookie(params.getReferer());
+            } catch (Exception ignored) {
+                /* No WebView cookies available */
+            }
+        }
+        if (!TextUtils.isEmpty(cookie)) {
+            headers.add(new Header(info.id, "Cookie", cookie));
         }
 
         /* TODO: rewrite to WorkManager */
@@ -593,18 +585,10 @@ public class AddDownloadViewModel extends AndroidViewModel
         info.description = params.getDescription();
         info.unmeteredConnectionsOnly = params.isUnmeteredConnectionsOnly();
         info.partialSupport = params.isPartialSupport();
-        boolean useAria2 = params.getEngine() == DownloadInfo.ENGINE_ARIA2 && aria2Available.get();
-        if (useAria2) {
-            info.engine = DownloadInfo.ENGINE_ARIA2;
-            info.aria2Options = params.buildAria2Options();
-            /* aria2 handles the segmentation itself */
-            info.setNumPieces(DownloadInfo.MIN_PIECES);
-        } else {
-            info.engine = DownloadInfo.ENGINE_NATIVE;
-            info.setNumPieces((params.isPartialSupport() && params.getTotalBytes() > 0 ?
-                    params.getNumPieces() :
-                    DownloadInfo.MIN_PIECES));
-        }
+        info.engine = DownloadInfo.ENGINE_ARIA2;
+        info.aria2Options = params.buildAria2Options();
+        /* aria2 handles segmentation and connection management itself */
+        info.setNumPieces(DownloadInfo.MIN_PIECES);
         info.retry = params.isRetry();
         info.userAgent = params.getUserAgent();
         info.uncompressArchive = params.isUncompressArchive();

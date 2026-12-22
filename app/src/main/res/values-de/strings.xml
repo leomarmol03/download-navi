@@ -174,7 +174,6 @@
     <string name="detail_downloaded">Heruntergeladen</string>
     <!-- downloaded/total (percent) -->
     <string name="detail_downloaded_format">%1$s/%2$s (%3$d%%)</string>
-    <string name="detail_pieces">Segmente</string>
     <string name="detail_date_added">Datum hinzugefügt</string>
     <string name="detail_user_agent">User-Agent</string>
     <string name="detail_md5_hash_sum">MD5</string>

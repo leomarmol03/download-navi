@@ -61,6 +61,7 @@
     <string name="pref_key_browser_launcher_icon" translatable="false">pref_key_browser_launcher_icon</string>
     <string name="pref_key_browser_enable_caching" translatable="false">pref_key_browser_enable_caching</string>
     <string name="pref_key_browser_enable_cookies" translatable="false">pref_key_browser_enable_cookies</string>
+    <string name="pref_key_browser_ad_block" translatable="false">pref_key_browser_ad_block</string>
     <string name="pref_key_browser_disable_from_system" translatable="false">pref_key_browser_disable_from_system</string>
     <string name="pref_key_browser_start_page" translatable="false">pref_key_browser_start_page</string>
     <string name="pref_key_browser_bottom_address_bar" translatable="false">pref_key_browser_bottom_address_bar</string>
@@ -75,7 +76,6 @@
     <string name="pref_key_ask_notification_permission" translatable="false">pref_key_ask_notification_permission</string>
 
     <!-- aria2 settings -->
-    <string name="pref_key_download_engine" translatable="false">pref_key_download_engine</string>
     <string name="pref_key_aria2_split" translatable="false">pref_key_aria2_split</string>
     <string name="pref_key_aria2_max_connection_per_server" translatable="false">pref_key_aria2_max_connection_per_server</string>
     <string name="pref_key_aria2_min_split_size" translatable="false">pref_key_aria2_min_split_size</string>

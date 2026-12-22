@@ -200,6 +200,20 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
         }
     }
 
+    private static CharSequence engineStateText(Context context, DownloadInfo info, int connections)
+    {
+        if (info.engine == DownloadInfo.ENGINE_TELEGRAM)
+            return tdlibStateText(context, info.statusCode);
+        return aria2StateText(context, info.statusCode, connections);
+    }
+
+    private static CharSequence tdlibStateText(Context context, int statusCode)
+    {
+        return aria2StateText(context, statusCode, 0).toString().replace(
+                context.getString(R.string.download_engine_aria2),
+                context.getString(R.string.download_engine_tdlib));
+    }
+
     private static CharSequence aria2StateText(Context context, int statusCode, int connections)
     {
         if (statusCode == StatusCode.STATUS_RUNNING)
@@ -276,10 +290,8 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
             }
             long ETA = Utils.calcETA(item.info.totalBytes, downloadedBytes, speed);
 
-            boolean isAria2 = item.info.engine == DownloadInfo.ENGINE_ARIA2;
-            engineLabel.setVisibility(isAria2 ? View.VISIBLE : View.GONE);
-            if (isAria2)
-                engineLabel.setText(aria2StateText(context, item.info.statusCode, connections));
+            engineLabel.setVisibility(View.VISIBLE);
+            engineLabel.setText(engineStateText(context, item.info, connections));
 
             if (item.info.statusCode == StatusCode.STATUS_RUNNING) {
                 progressBar.setVisibility(View.VISIBLE);
@@ -402,10 +414,8 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
             }
             icon.setImageDrawable(ContextCompat.getDrawable(context, resId));
 
-            boolean isAria2 = item.info.engine == DownloadInfo.ENGINE_ARIA2;
-            engineLabel.setVisibility(isAria2 ? View.VISIBLE : View.GONE);
-            if (isAria2)
-                engineLabel.setText(aria2StateText(context, item.info.statusCode, 0));
+            engineLabel.setVisibility(View.VISIBLE);
+            engineLabel.setText(engineStateText(context, item.info, 0));
 
             String hostname = Utils.getHostFromUrl(item.info.url);
             status.setText(context.getString(R.string.download_finished_template,
@@ -460,10 +470,8 @@ public class DownloadListAdapter extends ListAdapter<DownloadItem, DownloadListA
                     (item.info.totalBytes == -1 ? context.getString(R.string.not_available) :
                             Formatter.formatFileSize(context, item.info.totalBytes))));
 
-            boolean isAria2 = item.info.engine == DownloadInfo.ENGINE_ARIA2;
-            engineLabel.setVisibility(isAria2 ? View.VISIBLE : View.GONE);
-            if (isAria2)
-                engineLabel.setText(aria2StateText(context, item.info.statusCode, 0));
+            engineLabel.setVisibility(View.VISIBLE);
+            engineLabel.setText(engineStateText(context, item.info, 0));
 
             if (StatusCode.isStatusError(item.info.statusCode) && item.info.statusMsg != null) {
                 error.setVisibility(View.VISIBLE);

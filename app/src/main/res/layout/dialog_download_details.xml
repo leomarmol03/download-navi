@@ -190,15 +190,15 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/detail_pieces"
+                    android:text="@string/detail_connections"
                     style="@style/TitleText" />
 
                 <TextView
-                    android:id="@+id/num_pieces"
+                    android:id="@+id/aria2_connections"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
-                    android:text="@{String.valueOf(viewModel.info.downloadInfo.numPieces)}"
+                    android:text="@{String.valueOf(viewModel.info.aria2Connections)}"
                     style="@style/TextAppearance.MaterialComponents.Body1" />
 
                 <TextView

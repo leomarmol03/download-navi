@@ -179,7 +179,6 @@
     <string name="detail_downloaded">Descargado</string>
     <!-- downloaded/total (percent) -->
     <string name="detail_downloaded_format">%1$s/%2$s (%3$d%%)</string>
-    <string name="detail_pieces">Partes</string>
     <string name="detail_date_added">Fecha añadida</string>
     <string name="detail_user_agent">Agente de usuario</string>
     <string name="detail_md5_hash_sum">MD5</string>
@@ -320,4 +319,102 @@
     <string name="disable">Deshabilitar</string>
     <string name="battery_optimization">Optimización de batería</string>
     <string name="disable_battery_optimization_summary">Para que funcione correctamente en segundo plano, es necesario deshabilitar la optimización de batería en los ajustes de la batería.</string>
+
+    <!-- Telegram -->
+    <string name="telegram">Telegram</string>
+    <string name="telegram_login_title">Iniciar sesión en Telegram</string>
+    <string name="telegram_login_summary">Usa tu propia cuenta de Telegram. La sesión se guarda solo en este dispositivo.</string>
+    <string name="telegram_api_id">API ID</string>
+    <string name="telegram_api_hash">API hash</string>
+    <string name="telegram_phone">Número de teléfono</string>
+    <string name="telegram_code">Código de acceso</string>
+    <string name="telegram_password">Contraseña de dos pasos</string>
+    <string name="telegram_save_credentials">Guardar y continuar</string>
+    <string name="telegram_send_code">Enviar código</string>
+    <string name="telegram_verify_code">Verificar código</string>
+    <string name="telegram_sign_in">Entrar</string>
+
+    <string name="telegram_export_session">Exportar sesión</string>
+    <string name="telegram_import_session">Importar sesión</string>
+    <string name="telegram_session_passphrase">Contraseña de la sesión</string>
+    <string name="telegram_session_passphrase_help">La copia está cifrada. Usa la misma contraseña para importarla después.</string>
+    <string name="telegram_session_passphrase_required">Introduce una contraseña</string>
+    <string name="telegram_session_export_ok">Sesión exportada</string>
+    <string name="telegram_session_import_ok">Sesión importada</string>
+    <string name="telegram_session_failed">Error de sesión: %1$s</string>
+    <string name="telegram_session_no_picker">No hay selector de archivos</string>
+
+    <string name="telegram_logout">Cerrar sesión</string>
+    <string name="telegram_refresh">Actualizar</string>
+    <string name="telegram_chats">Chats</string>
+    <string name="telegram_messages">Mensajes</string>
+    <string name="telegram_back">Volver a chats</string>
+    <string name="telegram_no_chats">No hay chats</string>
+    <string name="telegram_no_messages">No hay mensajes</string>
+    <string name="telegram_loading">Cargando…</string>
+    <string name="telegram_connect">Conectando…</string>
+    <string name="telegram_download">Descargar</string>
+    <string name="telegram_download_aria2">Descargar con aria2</string>
+    <string name="telegram_open_in_telegram">Abrir en Telegram</string>
+    <string name="telegram_download_started">Descarga añadida: %1$s</string>
+    <string name="telegram_download_failed">Error al descargar: %1$s</string>
+    <string name="telegram_not_savable">Este mensaje no se puede guardar</string>
+    <string name="telegram_missing_storage">Elige primero una carpeta de descargas</string>
+    <string name="telegram_credentials_required">Introduce el API ID y el API hash de my.telegram.org</string>
+    <string name="telegram_phone_required">Introduce tu número de teléfono</string>
+    <string name="telegram_code_required">Introduce el código de acceso</string>
+    <string name="telegram_password_required">Introduce tu contraseña de dos pasos</string>
+    <string name="telegram_logout_confirm">¿Cerrar sesión de Telegram y borrar la sesión local?</string>
+    <string name="telegram_logout_done">Sesión cerrada</string>
+    <string name="telegram_unknown">Desconocido</string>
+    <string name="telegram_photo">Foto</string>
+    <string name="telegram_video">Vídeo</string>
+    <string name="telegram_audio">Audio</string>
+    <string name="telegram_document">Documento</string>
+    <string name="telegram_sticker">Sticker</string>
+    <string name="telegram_link">Enlace</string>
+    <string name="telegram_message_from">De %1$s</string>
+
+    <!-- Telegram tabs, search and message ID -->
+    <string name="telegram_tab_all">Todos</string>
+    <string name="telegram_tab_private">Privados</string>
+    <string name="telegram_tab_channels">Canales</string>
+    <string name="telegram_tab_groups">Grupos</string>
+    <string name="telegram_tab_archived">Archivados</string>
+    <string name="telegram_tab_bots">Bots</string>
+    <string name="telegram_chat_private">Privado</string>
+    <string name="telegram_chat_channel">Canal</string>
+    <string name="telegram_chat_group">Grupo</string>
+    <string name="telegram_chat_bot">Bot</string>
+    <string name="telegram_chat_secret">Chat secreto</string>
+    <string name="telegram_chat">Chat</string>
+    <string name="telegram_chat_archived">Archivado</string>
+    <string name="telegram_unread">sin leer</string>
+    <string name="telegram_search_hint">Buscar mensajes, archivos, fotos, vídeos…</string>
+    <string name="telegram_search">Buscar</string>
+    <string name="telegram_search_filter">Filtro de búsqueda</string>
+    <string name="telegram_filter_all">Todo</string>
+    <string name="telegram_filter_files">Archivos</string>
+    <string name="telegram_filter_photos">Fotos</string>
+    <string name="telegram_filter_videos">Vídeos</string>
+    <string name="telegram_filter_audio">Audio</string>
+    <string name="telegram_search_results">Resultados de “%1$s”</string>
+    <string name="telegram_search_empty">Sin resultados</string>
+    <string name="telegram_by_id">Abrir chat o mensaje</string>
+    <string name="telegram_chat_reference">ID de chat, @usuario o enlace t.me</string>
+    <string name="telegram_message_id_hint">ID del mensaje (opcional)</string>
+    <string name="telegram_message_id_help">ID de chat, @usuario o enlace t.me. Deja el ID del mensaje vacío para abrir el chat; rellénalo para abrir un mensaje concreto.</string>
+    <string name="telegram_open">Abrir</string>
+    <string name="telegram_chat_required">Introduce un ID de chat, @usuario o enlace t.me</string>
+    <string name="telegram_chat_not_found">Chat no encontrado</string>
+    <string name="telegram_message_id_required">Introduce el ID del mensaje</string>
+    <string name="telegram_message_not_found">Mensaje no encontrado</string>
+    <string name="telegram_message_title">Mensaje #%1$s</string>
+    <string-array name="telegram_search_filters">
+        <item>@string/telegram_filter_all</item>
+        <item>@string/telegram_filter_files</item>
+        <item>@string/telegram_filter_photos</item>
+        <item>@string/telegram_filter_videos</item>
+        <item>@string/telegram_filter_audio</item>
+    </string-array>
 </resources>

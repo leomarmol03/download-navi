@@ -75,9 +75,10 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
      */
     public static final int MAX_RETRY_AFTER = 24 * 60 * 60; /* 24 h */
 
-    /* Download engine used for this download */
+    /* Legacy value kept for databases created before aria2 became the only engine */
     public static final int ENGINE_NATIVE = 0;
     public static final int ENGINE_ARIA2 = 1;
+    public static final int ENGINE_TELEGRAM = 2;
 
 
     @PrimaryKey
@@ -116,10 +117,17 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
     /* MD5, SHA-256 */
     public String checksum;
     public boolean uncompressArchive = false;
-    /* See ENGINE_* constants */
-    public int engine = ENGINE_NATIVE;
+    /* See ENGINE_* constants. New downloads always use aria2. */
+    public int engine = ENGINE_ARIA2;
     /* Per-download aria2 options, one "key=value" per line */
     public String aria2Options;
+    /* Telegram file metadata (ENGINE_TELEGRAM) */
+    public int telegramFileId;
+    public String telegramRemoteId;
+    public String telegramUniqueId;
+    public long telegramChatId;
+    public long telegramMessageId;
+    public int telegramPriority = 16;
 
     public DownloadInfo(@NonNull Uri dirPath,
                         @NonNull String url,
@@ -157,6 +165,12 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         partialSupport = other.partialSupport;
         engine = other.engine;
         aria2Options = other.aria2Options;
+        telegramFileId = other.telegramFileId;
+        telegramRemoteId = other.telegramRemoteId;
+        telegramUniqueId = other.telegramUniqueId;
+        telegramChatId = other.telegramChatId;
+        telegramMessageId = other.telegramMessageId;
+        telegramPriority = other.telegramPriority;
     }
 
     @Ignore
@@ -186,6 +200,12 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         partialSupport = source.readByte() > 0;
         engine = source.readInt();
         aria2Options = source.readString();
+        telegramFileId = source.readInt();
+        telegramRemoteId = source.readString();
+        telegramUniqueId = source.readString();
+        telegramChatId = source.readLong();
+        telegramMessageId = source.readLong();
+        telegramPriority = source.readInt();
     }
 
     @Override
@@ -221,6 +241,12 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
         dest.writeByte((byte)(partialSupport ? 1 : 0));
         dest.writeInt(engine);
         dest.writeString(aria2Options);
+        dest.writeInt(telegramFileId);
+        dest.writeString(telegramRemoteId);
+        dest.writeString(telegramUniqueId);
+        dest.writeLong(telegramChatId);
+        dest.writeLong(telegramMessageId);
+        dest.writeInt(telegramPriority);
     }
 
     public static final Parcelable.Creator<DownloadInfo> CREATOR = new Parcelable.Creator<>()
@@ -345,7 +371,13 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
                 (checksum == null || checksum.equals(info.checksum)) &&
                 uncompressArchive == info.uncompressArchive &&
                 engine == info.engine &&
-                (aria2Options == null || aria2Options.equals(info.aria2Options));
+                (aria2Options == null || aria2Options.equals(info.aria2Options)) &&
+                telegramFileId == info.telegramFileId &&
+                (telegramRemoteId == null || telegramRemoteId.equals(info.telegramRemoteId)) &&
+                (telegramUniqueId == null || telegramUniqueId.equals(info.telegramUniqueId)) &&
+                telegramChatId == info.telegramChatId &&
+                telegramMessageId == info.telegramMessageId &&
+                telegramPriority == info.telegramPriority;
     }
 
     @Override
@@ -376,6 +408,12 @@ public class DownloadInfo implements Parcelable, Comparable<DownloadInfo>
                 ", uncompressArchive=" + uncompressArchive +
                 ", engine=" + engine +
                 ", aria2Options='" + aria2Options + '\'' +
+                ", telegramFileId=" + telegramFileId +
+                ", telegramRemoteId='" + telegramRemoteId + '\'' +
+                ", telegramUniqueId='" + telegramUniqueId + '\'' +
+                ", telegramChatId=" + telegramChatId +
+                ", telegramMessageId=" + telegramMessageId +
+                ", telegramPriority=" + telegramPriority +
                 '}';
     }
 }

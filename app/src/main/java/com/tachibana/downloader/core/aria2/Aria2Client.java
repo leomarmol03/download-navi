@@ -132,6 +132,24 @@ public class Aria2Client
         request("aria2.changeGlobalOption", params);
     }
 
+    public void changeOption(@NonNull String gid, @NonNull JSONObject options) throws Exception
+    {
+        JSONArray params = new JSONArray();
+        params.put(gid);
+        params.put(options);
+        request("aria2.changeOption", params);
+    }
+
+    public JSONObject getGlobalStat() throws Exception
+    {
+        return (JSONObject) request("aria2.getGlobalStat", new JSONArray());
+    }
+
+    public JSONObject getGlobalOption() throws Exception
+    {
+        return (JSONObject) request("aria2.getGlobalOption", new JSONArray());
+    }
+
     public JSONObject getVersion() throws Exception
     {
         return (JSONObject) request("aria2.getVersion", new JSONArray());

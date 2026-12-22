@@ -78,14 +78,6 @@
     <PreferenceCategory
         android:title="@string/pref_aria2_category">
 
-        <ListPreference
-            android:key="@string/pref_key_download_engine"
-            android:title="@string/pref_download_engine_title"
-            app:useSimpleSummaryProvider="true"
-            android:entries="@array/pref_download_engine_entries"
-            android:entryValues="@array/pref_download_engine_entry_values"
-            android:persistent="false" />
-
         <EditTextPreference
             android:key="@string/pref_key_aria2_split"
             android:title="@string/pref_aria2_split_title"

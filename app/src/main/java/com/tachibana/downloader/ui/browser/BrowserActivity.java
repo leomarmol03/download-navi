@@ -22,23 +22,33 @@ package com.tachibana.downloader.ui.browser;
 
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
+import android.webkit.WebViewDatabase;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -98,6 +108,9 @@ public class BrowserActivity extends AppCompatActivity
     private boolean hideMenuButtons = false;
     private boolean isCurrentPageBookmarked = false;
     private final CompositeDisposable disposables = new CompositeDisposable();
+    @Nullable
+    private ValueCallback<Uri[]> fileChooserCallback;
+    private ActivityResultLauncher<Intent> fileChooserLauncher;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState)
@@ -115,6 +128,15 @@ public class BrowserActivity extends AppCompatActivity
 
         viewModel = new ViewModelProvider(this).get(BrowserViewModel.class);
         viewModel.observeUrlFetchState().observe(this, this::handleUrlFetchState);
+        fileChooserLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), result -> {
+                    Uri[] uris = WebChromeClient.FileChooserParams.parseResult(
+                            result.getResultCode(), result.getData());
+                    if (fileChooserCallback != null)
+                        fileChooserCallback.onReceiveValue(uris);
+                    fileChooserCallback = null;
+                });
+        viewModel.setFileChooserHandler(this::showFileChooser);
 
         initView();
         ActionBar actionBar = getSupportActionBar();
@@ -175,7 +197,6 @@ public class BrowserActivity extends AppCompatActivity
         initParams.mimeType = request.getMimeType();
         initParams.cookie = request.getCookie();
         initParams.referer = viewModel.url.get();
-        initParams.engine = viewModel.pref.downloadEngine();
 
         Intent i = new Intent(this, AddDownloadActivity.class);
         i.putExtra(AddDownloadActivity.TAG_INIT_PARAMS, initParams);
@@ -195,7 +216,6 @@ public class BrowserActivity extends AppCompatActivity
             Log.w(TAG, "Unable to read cookies: " + e.getMessage());
         }
         initParams.referer = viewModel.url.get();
-        initParams.engine = viewModel.pref.downloadEngine();
 
         Intent i = new Intent(this, AddDownloadActivity.class);
         i.putExtra(AddDownloadActivity.TAG_INIT_PARAMS, initParams);
@@ -238,6 +258,20 @@ public class BrowserActivity extends AppCompatActivity
         }
 
         return null;
+    }
+
+    private void showFileChooser(@NonNull ValueCallback<Uri[]> callback,
+                                 @NonNull WebChromeClient.FileChooserParams params)
+    {
+        if (fileChooserCallback != null)
+            fileChooserCallback.onReceiveValue(null);
+        fileChooserCallback = callback;
+        try {
+            fileChooserLauncher.launch(params.createIntent());
+        } catch (Exception e) {
+            fileChooserCallback = null;
+            callback.onReceiveValue(null);
+        }
     }
 
     private void initView()
@@ -481,6 +515,12 @@ public class BrowserActivity extends AppCompatActivity
             startActivity(new Intent(this, MainActivity.class));
         } else if (itemId == R.id.find_in_page_menu) {
             showFindInPageDialog();
+        } else if (itemId == R.id.webview_info_menu) {
+            showWebViewInfo();
+        } else if (itemId == R.id.export_cookies_menu) {
+            exportCookies();
+        } else if (itemId == R.id.import_cookies_menu) {
+            importCookies();
         } else if (itemId == R.id.clear_data_menu) {
             clearBrowsingData();
         }
@@ -511,11 +551,177 @@ public class BrowserActivity extends AppCompatActivity
                 .show();
     }
 
+    private void showWebViewInfo()
+    {
+        PackageInfo pkg = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                pkg = WebView.getCurrentWebViewPackage();
+            } catch (Exception ignored) {
+                /* Fall through to the package manager */
+            }
+        }
+        if (pkg == null) {
+            String[] packages = {
+                    "com.google.android.webview",
+                    "com.android.webview",
+                    "com.google.android.webview.beta",
+                    "com.google.android.webview.dev",
+                    "com.google.android.webview.canary"
+            };
+            for (String name : packages) {
+                try {
+                    pkg = getPackageManager().getPackageInfo(name, 0);
+                    break;
+                } catch (Exception ignored) {
+                    /* Try the next provider */
+                }
+            }
+        }
+
+        WebSettings settings = webView.getSettings();
+        String yes = getString(R.string.yes);
+        String no = getString(R.string.no);
+        StringBuilder info = new StringBuilder();
+        if (pkg != null) {
+            info.append(getString(R.string.browser_webview_provider, pkg.packageName)).append('\n');
+            info.append(getString(R.string.browser_webview_version,
+                    pkg.versionName == null ? getString(R.string.browser_unknown) : pkg.versionName,
+                    pkg.versionCode)).append("\n\n");
+        } else {
+            info.append(getString(R.string.browser_webview_provider,
+                    getString(R.string.browser_unknown))).append("\n\n");
+        }
+        info.append(getString(R.string.browser_webview_user_agent, settings.getUserAgentString()))
+                .append("\n\n");
+        info.append(getString(R.string.browser_webview_javascript,
+                settings.getJavaScriptEnabled() ? yes : no)).append('\n');
+        info.append(getString(R.string.browser_webview_cookies,
+                viewModel.pref.browserEnableCookies() ? yes : no)).append('\n');
+        info.append(getString(R.string.browser_webview_storage,
+                settings.getDomStorageEnabled() ? yes : no)).append('\n');
+        info.append(getString(R.string.browser_webview_cache, settings.getCacheMode())).append('\n');
+        info.append(getString(R.string.browser_webview_adblock,
+                viewModel.pref.browserAdBlock() ? yes : no));
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.browser_webview_info)
+                .setMessage(info)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private void exportCookies()
+    {
+        String url = viewModel.url.get();
+        if (TextUtils.isEmpty(url))
+            return;
+        try {
+            String json = BrowserCookieUtils.exportJson(url);
+            if (json == null) {
+                Snackbar.make(coordinatorLayout, R.string.browser_cookie_export_empty,
+                        Snackbar.LENGTH_SHORT).show();
+                return;
+            }
+            copyToClipboard(json);
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.browser_export_cookies)
+                    .setMessage(json)
+                    .setPositiveButton(R.string.copy, (dialog, which) -> {
+                        copyToClipboard(json);
+                        Toast.makeText(this, R.string.browser_cookie_export_done,
+                                Toast.LENGTH_SHORT).show();
+                    })
+                    .setNeutralButton(R.string.share, (dialog, which) -> {
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/plain");
+                        share.putExtra(Intent.EXTRA_TEXT, json);
+                        startActivity(Intent.createChooser(share, getString(R.string.share_via)));
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.browser_cookie_import_failed,
+                    e.getMessage()), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importCookies()
+    {
+        int padding = (int)(getResources().getDisplayMetrics().density * 20);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(padding, padding / 2, padding, 0);
+
+        EditText urlInput = new EditText(this);
+        urlInput.setHint(R.string.browser_cookie_url_hint);
+        urlInput.setSingleLine(true);
+        String current = viewModel.url.get();
+        if (!TextUtils.isEmpty(current))
+            urlInput.setText(current);
+        container.addView(urlInput);
+
+        EditText cookieInput = new EditText(this);
+        cookieInput.setHint(R.string.browser_cookie_json_hint);
+        cookieInput.setMinLines(4);
+        cookieInput.setGravity(Gravity.TOP | Gravity.START);
+        container.addView(cookieInput);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.browser_import_cookies)
+                .setView(container)
+                .setPositiveButton(R.string.import_action, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener((v) -> {
+                    String url = urlInput.getText().toString().trim();
+                    String text = cookieInput.getText().toString().trim();
+                    if (TextUtils.isEmpty(url) || TextUtils.isEmpty(text))
+                        return;
+                    if (!url.startsWith("http://") && !url.startsWith("https://"))
+                        url = "https://" + url;
+                    try {
+                        int count = text.startsWith("{") || text.startsWith("[") ?
+                                BrowserCookieUtils.importJson(text, url) :
+                                BrowserCookieUtils.importCookies(url, text);
+                        Toast.makeText(this, getString(R.string.browser_cookie_import_done, count),
+                                Toast.LENGTH_SHORT).show();
+                        dialog.dismiss();
+                        webView.reload();
+                    } catch (Exception e) {
+                        Toast.makeText(this, getString(R.string.browser_cookie_import_failed,
+                                e.getMessage()), Toast.LENGTH_LONG).show();
+                    }
+                }));
+        dialog.show();
+    }
+
+    private void copyToClipboard(String text)
+    {
+        ClipboardManager manager = (ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        if (manager != null)
+            manager.setPrimaryClip(ClipData.newPlainText("cookies", text));
+    }
+
     private void clearBrowsingData()
+    {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.browser_clear_data)
+                .setMessage(R.string.browser_clear_data_confirm)
+                .setPositiveButton(R.string.clear, (dialog, which) -> doClearBrowsingData())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void doClearBrowsingData()
     {
         CookieManager.getInstance().removeAllCookies(null);
         CookieManager.getInstance().flush();
         WebStorage.getInstance().deleteAllData();
+        WebViewDatabase.getInstance(this).clearHttpAuthUsernamePassword();
+        WebViewDatabase.getInstance(this).clearUsernamePassword();
+        WebViewDatabase.getInstance(this).clearFormData();
         webView.clearCache(true);
         webView.clearHistory();
         webView.clearFormData();

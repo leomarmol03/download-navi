@@ -69,7 +69,6 @@ import com.tachibana.downloader.ui.BatteryOptimizationDialog;
 import com.tachibana.downloader.ui.PermissionDeniedDialog;
 import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.RepositoryHelper;
-import com.tachibana.downloader.core.aria2.Aria2Binary;
 import com.tachibana.downloader.core.model.DownloadEngine;
 import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.settings.SettingsRepository;
@@ -83,6 +82,7 @@ import com.tachibana.downloader.ui.PermissionManager;
 import com.tachibana.downloader.ui.adddownload.AddDownloadActivity;
 import com.tachibana.downloader.ui.adddownload.AddInitParams;
 import com.tachibana.downloader.ui.browser.BrowserActivity;
+import com.tachibana.downloader.ui.telegram.TelegramActivity;
 import com.tachibana.downloader.ui.main.drawer.DrawerExpandableAdapter;
 import com.tachibana.downloader.ui.main.drawer.DrawerGroup;
 import com.tachibana.downloader.ui.main.drawer.DrawerGroupItem;
@@ -135,6 +135,7 @@ public class MainActivity extends AppCompatActivity
     private FloatingActionButton fab;
     private SearchView searchView;
     private DownloadEngine engine;
+    private Aria2PanelController aria2Panel;
     private SettingsRepository pref;
     protected CompositeDisposable disposables = new CompositeDisposable();
     private BaseAlertDialog.SharedViewModel dialogViewModel;
@@ -197,6 +198,8 @@ public class MainActivity extends AppCompatActivity
 
         registerFileLaunchers();
         initLayout();
+        aria2Panel = new Aria2PanelController(this);
+        aria2Panel.bind();
         engine.restoreDownloads();
 
         if (!permissionManager.checkPermissions() && permDeniedDialog == null) {
@@ -307,6 +310,8 @@ public class MainActivity extends AppCompatActivity
 
         subscribeAlertDialog();
         subscribeSettingsChanged();
+        if (aria2Panel != null)
+            aria2Panel.onStart();
     }
 
     @Override
@@ -314,7 +319,19 @@ public class MainActivity extends AppCompatActivity
     {
         super.onStop();
 
+        if (aria2Panel != null)
+            aria2Panel.onStop();
         disposables.clear();
+    }
+
+    @Override
+    public void onBackPressed()
+    {
+        if (aria2Panel != null && aria2Panel.isOpen()) {
+            aria2Panel.close();
+            return;
+        }
+        super.onBackPressed();
     }
 
     private void subscribeAlertDialog()
@@ -542,8 +559,13 @@ public class MainActivity extends AppCompatActivity
         } else if (itemId == R.id.shutdown_app_menu) {
             closeOptionsMenu();
             shutdown();
+        } else if (itemId == R.id.aria2_panel_menu) {
+            if (aria2Panel != null)
+                aria2Panel.open();
         } else if (itemId == R.id.browser_menu) {
             startActivity(new Intent(this, BrowserActivity.class));
+        } else if (itemId == R.id.telegram_menu) {
+            startActivity(new Intent(this, TelegramActivity.class));
         } else if (itemId == R.id.logs_menu) {
             startActivity(new Intent(this, LogsActivity.class));
         } else if (itemId == R.id.add_magnet_menu) {
@@ -575,8 +597,6 @@ public class MainActivity extends AppCompatActivity
     private void maybeAskAllFilesAccess()
     {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
-            return;
-        if (pref.downloadEngine() != DownloadInfo.ENGINE_ARIA2)
             return;
         if (Environment.isExternalStorageManager())
             return;
@@ -625,19 +645,17 @@ public class MainActivity extends AppCompatActivity
                         Toast.makeText(this, R.string.invalid_magnet, Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    startAddDownload(magnet, TorrentUtils.magnetDisplayName(magnet),
-                            DownloadInfo.ENGINE_ARIA2);
+                    startAddDownload(magnet, TorrentUtils.magnetDisplayName(magnet));
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
-    private void startAddDownload(String url, String fileName, int engine)
+    private void startAddDownload(String url, String fileName)
     {
         AddInitParams params = new AddInitParams();
         params.url = url;
         params.fileName = fileName;
-        params.engine = engine;
         params.dirPath = Uri.parse(pref.saveDownloadsIn());
 
         Intent intent = new Intent(this, AddDownloadActivity.class);
@@ -677,8 +695,7 @@ public class MainActivity extends AppCompatActivity
                         TextUtils.isEmpty(segment) ? "torrent" : segment);
             }
 
-            startAddDownload(TorrentUtils.TORRENT_PREFIX + torrent.getAbsolutePath(),
-                    name, DownloadInfo.ENGINE_ARIA2);
+            startAddDownload(TorrentUtils.TORRENT_PREFIX + torrent.getAbsolutePath(), name);
         } catch (Exception e) {
             Toast.makeText(this, getString(R.string.torrent_import_failed,
                     e.getMessage()), Toast.LENGTH_LONG).show();
@@ -785,9 +802,7 @@ public class MainActivity extends AppCompatActivity
         DownloadInfo info = new DownloadInfo(Uri.parse(dir), url,
                 TorrentUtils.sanitizeFileName(name));
         boolean torrentLike = TorrentUtils.isTorrentLike(url);
-        boolean useAria2 = torrentLike || (pref.downloadEngine() == DownloadInfo.ENGINE_ARIA2 &&
-                Aria2Binary.isAvailableQuick(this));
-        info.engine = useAria2 ? DownloadInfo.ENGINE_ARIA2 : DownloadInfo.ENGINE_NATIVE;
+        info.engine = DownloadInfo.ENGINE_ARIA2;
         info.mimeType = torrentLike ? "application/x-bittorrent" : "application/octet-stream";
         info.totalBytes = -1;
         info.hasMetadata = !torrentLike;

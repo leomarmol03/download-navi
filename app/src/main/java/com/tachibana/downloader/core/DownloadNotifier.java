@@ -50,6 +50,7 @@ import com.tachibana.downloader.core.system.SystemFacadeHelper;
 import com.tachibana.downloader.core.utils.DateUtils;
 import com.tachibana.downloader.core.utils.Utils;
 import com.tachibana.downloader.receiver.NotificationReceiver;
+import com.tachibana.downloader.service.DownloadService;
 import com.tachibana.downloader.ui.main.MainActivity;
 
 import java.util.ArrayList;
@@ -103,6 +104,7 @@ public class DownloadNotifier
      * when first shown
      */
     private final ArrayMap<UUID, Notification> activeNotifs = new ArrayMap<>();
+    private long lastForegroundUpdate;
     private final DataRepository repo;
     private final SettingsRepository pref;
     private final CompositeDisposable disposables = new CompositeDisposable();
@@ -262,18 +264,30 @@ public class DownloadNotifier
     {
         synchronized (activeNotifs) {
             HashSet<UUID> ids = new HashSet<>();
+            boolean foreground = DownloadService.isForegroundActive();
             for (InfoAndPieces infoAndPieces : infoAndPiecesList) {
                 if (infoAndPieces.info.statusCode == StatusCode.STATUS_STOPPED)
                     continue;
-
-                /* Do not remove current notification */
-                ids.add(infoAndPieces.info.id);
 
                 String tag = makeNotificationTag(infoAndPieces.info);
                 if (tag == null)
                     continue;
 
                 int type = getNotificationTagType(tag);
+                /*
+                 * The foreground service notification already shows progress. Keeping
+                 * a second per-download progress notification would duplicate it.
+                 */
+                if (foreground && (type == TYPE_ACTIVE || type == TYPE_PENDING)) {
+                    Notification old = activeNotifs.remove(infoAndPieces.info.id);
+                    if (old != null)
+                        notifyManager.cancel(old.tag, 0);
+                    continue;
+                }
+
+                /* Do not remove current notification */
+                ids.add(infoAndPieces.info.id);
+
                 if (checkShowNotification(type)) {
                     Notification notify = activeNotifs.get(infoAndPieces.info.id);
 
@@ -295,8 +309,97 @@ public class DownloadNotifier
                 if (type == TYPE_COMPLETE && infoAndPieces.info.visibility != VISIBILITY_HIDDEN)
                     markAsHidden(infoAndPieces.info);
             }
+            if (foreground)
+                updateForegroundSummary(infoAndPiecesList);
             cleanNotifs(ids);
         }
+    }
+
+    private void updateForegroundSummary(@NonNull List<InfoAndPieces> list)
+    {
+        if (!pref.progressNotify())
+            return;
+
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastForegroundUpdate < MIN_PROGRESS_TIME)
+            return;
+        lastForegroundUpdate = now;
+
+        int active = 0;
+        int pending = 0;
+        long downloaded = 0;
+        long total = 0;
+        long speed = 0;
+        for (InfoAndPieces infoAndPieces : list) {
+            DownloadInfo info = infoAndPieces.info;
+            if (info.statusCode == StatusCode.STATUS_RUNNING ||
+                    info.statusCode == StatusCode.STATUS_PAUSED ||
+                    info.statusCode == StatusCode.STATUS_FETCH_METADATA) {
+                active++;
+                for (DownloadPiece piece : infoAndPieces.pieces) {
+                    downloaded += info.getDownloadedBytes(piece);
+                    speed += piece.speed;
+                }
+                if (info.totalBytes > 0)
+                    total += info.totalBytes;
+            } else if (info.statusCode == StatusCode.STATUS_PENDING ||
+                    info.statusCode == StatusCode.STATUS_WAITING_FOR_NETWORK ||
+                    info.statusCode == StatusCode.STATUS_WAITING_TO_RETRY) {
+                pending++;
+            }
+        }
+        if (active + pending == 0)
+            return;
+
+        var flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                : PendingIntent.FLAG_UPDATE_CURRENT;
+        Intent startupIntent = new Intent(appContext, MainActivity.class);
+        startupIntent.setAction(Intent.ACTION_MAIN);
+        startupIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+        startupIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent startupPending = PendingIntent.getActivity(appContext, 0, startupIntent, flags);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(
+                appContext, FOREGROUND_NOTIFY_CHAN_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setColor(ContextCompat.getColor(appContext, R.color.primary))
+                .setContentIntent(startupPending)
+                .setContentTitle(appContext.getString(R.string.download_running))
+                .setContentText(appContext.getString(R.string.aria2_notification_summary,
+                        active, pending, Formatter.formatFileSize(appContext, speed)))
+                .setOnlyAlertOnce(true)
+                .setOngoing(true)
+                .setShowWhen(false)
+                .setCategory(android.app.Notification.CATEGORY_PROGRESS);
+
+        if (total > 0 && downloaded <= total)
+            builder.setProgress(100, (int)(downloaded * 100 / total), false);
+        else
+            builder.setProgress(100, 0, true);
+
+        Intent pauseIntent = new Intent(appContext, NotificationReceiver.class);
+        pauseIntent.setAction(NotificationReceiver.NOTIFY_ACTION_PAUSE_ALL);
+        builder.addAction(new NotificationCompat.Action.Builder(
+                R.drawable.ic_pause_white_24dp,
+                appContext.getString(R.string.pause_all),
+                PendingIntent.getBroadcast(appContext, 10, pauseIntent, flags)).build());
+
+        Intent resumeIntent = new Intent(appContext, NotificationReceiver.class);
+        resumeIntent.setAction(NotificationReceiver.NOTIFY_ACTION_RESUME_ALL);
+        builder.addAction(new NotificationCompat.Action.Builder(
+                R.drawable.ic_play_arrow_white_24dp,
+                appContext.getString(R.string.resume_all),
+                PendingIntent.getBroadcast(appContext, 11, resumeIntent, flags)).build());
+
+        Intent stopIntent = new Intent(appContext, NotificationReceiver.class);
+        stopIntent.setAction(NotificationReceiver.NOTIFY_ACTION_SHUTDOWN_APP);
+        builder.addAction(new NotificationCompat.Action.Builder(
+                R.drawable.ic_stop_white_24dp,
+                appContext.getString(R.string.shutdown),
+                PendingIntent.getBroadcast(appContext, 12, stopIntent, flags)).build());
+
+        notifyManager.notify(DownloadService.FOREGROUND_NOTIFICATION_ID, builder.build());
     }
 
     private boolean checkShowNotification(int type)

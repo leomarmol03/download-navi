@@ -45,6 +45,7 @@ import com.tachibana.downloader.core.model.data.StatusCode;
 import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.settings.SettingsRepository;
 import com.tachibana.downloader.core.storage.DataRepository;
+import com.tachibana.downloader.core.telegram.TelegramClient;
 import com.tachibana.downloader.core.system.FileDescriptorWrapper;
 import com.tachibana.downloader.core.system.FileSystemFacade;
 import com.tachibana.downloader.core.system.SystemFacade;
@@ -65,7 +66,9 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import io.reactivex.Observable;
@@ -84,6 +87,7 @@ public class DownloadEngine {
     private final FileSystemFacade fs;
     private final CompositeDisposable disposables = new CompositeDisposable();
     private final HashMap<UUID, DownloadThread> activeDownloads = new HashMap<>();
+    private final Set<UUID> startingDownloads = ConcurrentHashMap.newKeySet();
     private final ConcurrentLinkedQueue<DownloadEngineListener> listeners = new ConcurrentLinkedQueue<>();
     private final HashMap<UUID, ChangeableParams> duringChange = new HashMap<>();
     private final DownloadQueue queue = new DownloadQueue();
@@ -331,19 +335,40 @@ public class DownloadEngine {
         DownloadThread task = activeDownloads.get(id);
         if (task != null && task.isRunning())
             return;
+        if (!startingDownloads.add(id))
+            return;
 
         AppLog.i(TAG, "start id=" + id);
-        task = new DownloadThreadImpl(appContext, id, repo, pref, fs,
-                SystemFacadeHelper.getSystemFacade(appContext),
-                this::onBeforeFinished);
-        activeDownloads.put(id, task);
-        disposables.add(Observable.fromCallable(task)
+        disposables.add(repo.getInfoByIdSingle(id)
                 .subscribeOn(Schedulers.io())
-                .filter((result) -> result != null)
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((result) -> onDownloadCompleted(result.infoId),
-                        (Throwable t) -> handleDownloadError(id, t)
-                )
+                .subscribe(info -> {
+                    synchronized (DownloadEngine.this) {
+                        startingDownloads.remove(id);
+                        DownloadThread existing = activeDownloads.get(id);
+                        if (existing != null && existing.isRunning())
+                            return;
+
+                        DownloadThread newTask = (info != null &&
+                                info.engine == DownloadInfo.ENGINE_TELEGRAM) ?
+                                new TelegramDownloadThread(appContext, id, repo, pref, fs,
+                                        this::onBeforeFinished) :
+                                new Aria2DownloadThread(appContext, id, repo, pref, fs,
+                                        this::onBeforeFinished);
+                        activeDownloads.put(id, newTask);
+                        disposables.add(Observable.fromCallable(newTask)
+                                .subscribeOn(Schedulers.io())
+                                .filter((result) -> result != null)
+                                .observeOn(AndroidSchedulers.mainThread())
+                                .subscribe((result) -> onDownloadCompleted(result.infoId),
+                                        (Throwable t) -> handleDownloadError(id, t)
+                                )
+                        );
+                    }
+                }, (Throwable t) -> {
+                    startingDownloads.remove(id);
+                    handleDownloadError(id, t);
+                })
         );
     }
 
@@ -361,12 +386,22 @@ public class DownloadEngine {
         if (task != null)
             task.requestStop();
         else
-            cleanupAria2(info.id);
+            cleanupDownload(info);
 
         repo.deleteInfo(info, withFile);
 
         if (task == null && checkNoDownloads())
             notifyListeners(DownloadEngineListener::onDownloadsCompleted);
+    }
+
+    private void cleanupDownload(@NonNull DownloadInfo info)
+    {
+        if (info.engine == DownloadInfo.ENGINE_TELEGRAM) {
+            TelegramClient.getInstance(appContext).cancelDownloadFile(info.telegramFileId);
+            TelegramClient.getInstance(appContext).deleteFile(info.telegramFileId);
+        } else {
+            cleanupAria2(info.id);
+        }
     }
 
     private void cleanupAria2(@NonNull UUID id)
@@ -648,7 +683,7 @@ public class DownloadEngine {
     }
 
     private boolean isMaxActiveDownloads() {
-        return activeDownloads.size() == pref.maxActiveDownloads();
+        return activeDownloads.size() + startingDownloads.size() >= pref.maxActiveDownloads();
     }
 
     private void scheduleWaitingDownload() {

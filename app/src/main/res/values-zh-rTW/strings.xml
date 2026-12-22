@@ -179,7 +179,6 @@
     <string name="detail_downloaded">已下載</string>
     <!-- downloaded/total (percent) -->
     <string name="detail_downloaded_format">%1$s/%2$s (%3$d%%)</string>
-    <string name="detail_pieces">檔案分片</string>
     <string name="detail_date_added">加入日期</string>
     <string name="detail_user_agent">使用者代理 (User agent)</string>
     <string name="detail_md5_hash_sum">MD5</string>

@@ -6,6 +6,8 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="sharedpref" path="telegram_session.xml"/>
+        <exclude domain="file" path="telegram"/>
         <!--
         TODO: Use <include> and <exclude> to control what is backed up.
         The domain can be file, database, sharedpref, external or root.
@@ -27,10 +29,8 @@
         <exclude domain="root" path="file_to_exclude"/>
         -->
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="telegram_session.xml"/>
+        <exclude domain="file" path="telegram"/>
     </device-transfer>
-    -->
 </data-extraction-rules>

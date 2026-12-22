@@ -215,10 +215,8 @@ public class FinishedDownloadsFragment extends DownloadsFragment
         initParams.unmeteredConnectionsOnly = info.unmeteredConnectionsOnly;
         initParams.retry = info.retry;
         initParams.replaceFile = true;
-        initParams.numPieces = info.getNumPieces();
         initParams.uncompressArchive = info.uncompressArchive;
         initParams.mimeType = info.mimeType;
-        initParams.engine = info.engine;
         initParams.aria2Options = info.aria2Options;
 
         Intent i = new Intent(activity, AddDownloadActivity.class);

@@ -44,7 +44,6 @@ import android.view.ViewTreeObserver;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.SeekBar;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -66,7 +65,6 @@ import com.tachibana.downloader.R;
 import com.tachibana.downloader.core.exception.FreeSpaceException;
 import com.tachibana.downloader.core.exception.HttpException;
 import com.tachibana.downloader.core.exception.NormalizeUrlException;
-import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.model.data.entity.UserAgent;
 import com.tachibana.downloader.core.system.FileSystemContracts;
 import com.tachibana.downloader.core.utils.Utils;
@@ -80,7 +78,6 @@ import com.tachibana.downloader.ui.PermissionManager;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.MalformedURLException;
-import java.util.ArrayList;
 import java.util.List;
 
 import io.reactivex.disposables.CompositeDisposable;
@@ -305,12 +302,6 @@ public class AddDownloadDialog extends DialogFragment {
                                     viewModel.params.isUnmeteredConnectionsOnly())
                             .apply();
                     break;
-                case BR.numPieces:
-                    localPref.edit()
-                            .putInt(getString(R.string.add_download_num_pieces),
-                                    viewModel.params.getNumPieces())
-                            .apply();
-                    break;
                 case BR.uncompressArchive:
                     localPref.edit()
                             .putBoolean(getString(R.string.add_download_uncompress_archive_flag),
@@ -404,51 +395,6 @@ public class AddDownloadDialog extends DialogFragment {
             binding.expansionHeader.toggleExpand();
         });
 
-        binding.piecesNumberSelect.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
-        {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser)
-            {
-                /* Increment because progress starts from zero */
-                viewModel.params.setNumPieces(++progress);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) { /* Nothing */}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) { /* Nothing */}
-        });
-        binding.piecesNumberValue.addTextChangedListener(new TextWatcher()
-        {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override
-            public void afterTextChanged(Editable s)
-            {
-                if (TextUtils.isEmpty(s))
-                    return;
-
-                int numPieces;
-                try {
-                    numPieces = Integer.parseInt(s.toString());
-
-                } catch (NumberFormatException e) {
-                    binding.piecesNumberValue.setText(String.valueOf(viewModel.maxNumPieces));
-                    return;
-                }
-
-                viewModel.params.setNumPieces(numPieces);
-            }
-        });
-        binding.piecesNumberValue.setOnFocusChangeListener((v, hasFocus) -> {
-            if (!hasFocus && TextUtils.isEmpty(binding.piecesNumberValue.getText()))
-                binding.piecesNumberValue.setText(String.valueOf(viewModel.params.getNumPieces()));
-        });
         binding.link.addTextChangedListener(new TextWatcher()
         {
             @Override
@@ -553,44 +499,11 @@ public class AddDownloadDialog extends DialogFragment {
             }
         });
         binding.addUserAgent.setOnClickListener((v) -> addUserAgentDialog());
-        binding.piecesNumberSelect.setEnabled(false);
-        binding.piecesNumberValue.setEnabled(false);
-
-        initEngineSpinner();
         initAria2Options();
 
         switchClipboardButton();
 
         initAlertDialog(binding.getRoot());
-    }
-
-    private void initEngineSpinner()
-    {
-        List<String> names = new ArrayList<>();
-        names.add(getString(R.string.download_engine_native));
-        if (viewModel.aria2Available.get())
-            names.add(getString(R.string.download_engine_aria2));
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, names);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.engineSpinner.setAdapter(adapter);
-        binding.engineSpinner.setEnabled(names.size() > 1);
-
-        boolean aria2 = viewModel.params.getEngine() == DownloadInfo.ENGINE_ARIA2 &&
-                viewModel.aria2Available.get();
-        binding.engineSpinner.setSelection(aria2 ? 1 : 0);
-        binding.engineSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id)
-            {
-                viewModel.params.setEngine(position == 1 ?
-                        DownloadInfo.ENGINE_ARIA2 : DownloadInfo.ENGINE_NATIVE);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) { /* Nothing */ }
-        });
     }
 
     private void initAria2Options()
@@ -736,8 +649,6 @@ public class AddDownloadDialog extends DialogFragment {
         binding.fetchProgress.hide();
         binding.afterFetchLayout.setVisibility(View.VISIBLE);
         binding.partialSupportWarning.setVisibility((viewModel.params.isPartialSupport() ? View.GONE : View.VISIBLE));
-        binding.piecesNumberValue.setEnabled(viewModel.params.isPartialSupport() && viewModel.params.getTotalBytes() > 0);
-        binding.piecesNumberSelect.setEnabled(viewModel.params.isPartialSupport() && viewModel.params.getTotalBytes() > 0);
     }
 
     private void hideFetchError()

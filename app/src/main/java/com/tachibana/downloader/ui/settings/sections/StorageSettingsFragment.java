@@ -163,6 +163,17 @@ public class StorageSettingsFragment extends PreferenceFragmentCompat
                 R.string.all_files_access_not_granted);
     }
 
+    private void showAllFilesAccessPrompt()
+    {
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle(R.string.all_files_access_prompt_title)
+                .setMessage(R.string.all_files_access_prompt_message)
+                .setPositiveButton(R.string.open_settings, (dialog, which) ->
+                        openAllFilesAccessSettings())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
     private void openAllFilesAccessSettings()
     {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
@@ -215,12 +226,12 @@ public class StorageSettingsFragment extends PreferenceFragmentCompat
                 fs.takePermissions(uri);
                 if (dirChooserBindPref.equals(getString(R.string.pref_key_save_downloads_in))) {
                     pref.saveDownloadsIn(uri.toString());
-                    if (pref.downloadEngine() ==
-                            com.tachibana.downloader.core.model.data.entity.DownloadInfo.ENGINE_ARIA2) {
-                        android.widget.Toast.makeText(getActivity(),
-                                R.string.aria2_folder_permission,
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
+                    android.widget.Toast.makeText(getActivity(),
+                            R.string.aria2_folder_permission,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                            !Environment.isExternalStorageManager())
+                        showAllFilesAccessPrompt();
                 } else if (dirChooserBindPref.equals(getString(R.string.pref_key_move_after_download_in))) {
                     pref.moveAfterDownloadIn(uri.toString());
                 }

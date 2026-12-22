@@ -31,6 +31,9 @@
     <string name="pending">Pending</string>
     <string name="delete">Delete</string>
     <string name="share">Share</string>
+    <string name="import_action">Import</string>
+    <string name="clear">Clear</string>
+    <string name="copy">Copy</string>
     <string name="menu">Menu</string>
     <string name="select_all">Select all</string>
     <string name="share_via">Share via</string>
@@ -61,6 +64,8 @@
     <string name="download_ticker_notify">Downloading %1$s</string>
     <!-- Foreground notification -->
     <string name="app_running_in_the_background">Download Navi running in the background</string>
+    <string name="aria2_notification_summary">%1$d active · %2$d waiting · %3$s/s</string>
+    <string name="aria2_notification_preparing">Preparing download…</string>
     <string name="pause_all">Pause all</string>
     <string name="resume_all">Resume all</string>
     <!-- Finish notification -->
@@ -185,7 +190,7 @@
     <string name="detail_downloaded">Downloaded</string>
     <!-- downloaded/total (percent) -->
     <string name="detail_downloaded_format">%1$s/%2$s (%3$d%%)</string>
-    <string name="detail_pieces">Pieces</string>
+    <string name="detail_connections">aria2 connections</string>
     <string name="detail_date_added">Date added</string>
     <string name="detail_user_agent">User agent</string>
     <string name="detail_md5_hash_sum">MD5</string>
@@ -301,6 +306,8 @@
     <string name="pref_browser_start_page_title">Start page</string>
     <string name="pref_browser_allow_java_script_title">Allow JavaScript</string>
     <string name="pref_browser_allow_popup_windows_title">Allow popup windows</string>
+    <string name="pref_browser_ad_block_title">Adblock / tracker blocking</string>
+    <string name="pref_browser_ad_block_summary">Blocks common ad and analytics hosts. Some sites may stop working.</string>
     <string name="pref_browser_cache_category">Cache</string>
     <string name="pref_browser_cookies_category">Cookies</string>
     <string name="pref_browser_enable_caching_title">Enable caching</string>
@@ -328,8 +335,8 @@
 
     <!-- Download engine / aria2 -->
     <string name="download_engine">Download engine</string>
-    <string name="download_engine_native">Built-in</string>
     <string name="download_engine_aria2">aria2</string>
+    <string name="download_engine_tdlib">tdlib</string>
     <string name="aria2_options">aria2 options</string>
     <string name="aria2_split">Connections (split)</string>
     <string name="aria2_max_connection_per_server">Max connections per server</string>
@@ -347,6 +354,33 @@
     <string name="aria2_state_retry">● aria2 · reintentando</string>
     <string name="aria2_state_no_network">● aria2 · sin red</string>
     <string name="aria2_state_metadata">● aria2 · metadata</string>
+    <string name="aria2_panel_open">Panel aria2</string>
+    <string name="aria2_panel_dot" translatable="false">●</string>
+    <string name="aria2_panel_title">aria2</string>
+    <string name="aria2_panel_status_title">Estado</string>
+    <string name="aria2_panel_config_title">Configuración</string>
+    <string name="aria2_panel_status_connected">Conectado</string>
+    <string name="aria2_panel_status_disconnected">Desconectado</string>
+    <string name="aria2_panel_version">Versión: %1$s</string>
+    <string name="aria2_panel_speed">Velocidad: ↓ %1$s/s · ↑ %2$s/s</string>
+    <string name="aria2_panel_counts">Activas: %1$d · En espera: %2$d · Paradas: %3$d</string>
+    <string name="aria2_panel_connections">Conexiones: %1$d</string>
+    <string name="aria2_panel_max_active">Descargas simultáneas</string>
+    <string name="aria2_panel_speed_limit">Límite global (KB/s, 0 = sin límite)</string>
+    <string name="aria2_panel_split">Conexiones por descarga (split)</string>
+    <string name="aria2_panel_max_connections">Conexiones por servidor</string>
+    <string name="aria2_panel_min_split">Tamaño mínimo de fragmento</string>
+    <string name="aria2_panel_apply">Guardar y aplicar</string>
+    <string name="aria2_panel_pause_all">Pausar todo</string>
+    <string name="aria2_panel_resume_all">Reanudar todo</string>
+    <string name="aria2_panel_restart">Reiniciar motor aria2</string>
+    <string name="aria2_panel_logs">Ver registro</string>
+    <string name="aria2_panel_settings">Ajustes de aria2</string>
+    <string name="aria2_panel_saved">Configuración guardada</string>
+    <string name="aria2_panel_restart_confirm">Se interrumpirán las descargas activas. ¿Reiniciar aria2?</string>
+    <string name="aria2_panel_restart_done">aria2 reiniciado</string>
+    <string name="aria2_panel_no_binary">aria2 no está instalado</string>
+    <string name="aria2_panel_invalid">Revisa los valores introducidos</string>
     <string name="logs_title">Registro de descargas</string>
     <string name="logs_menu">Registro / logs</string>
     <string name="logs_share">Compartir</string>
@@ -359,7 +393,6 @@
     <string name="aria2_folder_permission">Folder permission granted, aria2 will save downloads here</string>
 
     <!-- aria2 settings -->
-    <string name="pref_download_engine_title">Default download engine</string>
     <string name="pref_aria2_category">aria2</string>
     <string name="pref_aria2_split_title">Connections per download</string>
     <string name="pref_aria2_max_connection_per_server_title">Max connections per server</string>
@@ -384,6 +417,25 @@
     <string name="browser_downloads">Downloads</string>
     <string name="browser_clear_data">Clear browsing data</string>
     <string name="browser_clear_data_done">Browsing data cleared</string>
+    <string name="browser_clear_data_confirm">Clear cookies, cache, history and form data?</string>
+    <string name="browser_webview_info">WebView information</string>
+    <string name="browser_webview_provider">Provider: %1$s</string>
+    <string name="browser_webview_version">Version: %1$s (%2$d)</string>
+    <string name="browser_webview_user_agent">User agent:\n%1$s</string>
+    <string name="browser_webview_javascript">JavaScript: %1$s</string>
+    <string name="browser_webview_cookies">Cookies: %1$s</string>
+    <string name="browser_webview_storage">DOM storage: %1$s</string>
+    <string name="browser_webview_cache">Cache mode: %1$d</string>
+    <string name="browser_webview_adblock">Adblock: %1$s</string>
+    <string name="browser_unknown">Unknown</string>
+    <string name="browser_export_cookies">Export cookies</string>
+    <string name="browser_import_cookies">Import cookies</string>
+    <string name="browser_cookie_url_hint">Site URL</string>
+    <string name="browser_cookie_json_hint">Paste exported JSON or a cookie header</string>
+    <string name="browser_cookie_export_empty">No cookies for this site</string>
+    <string name="browser_cookie_export_done">Cookies copied</string>
+    <string name="browser_cookie_import_done">%1$d cookies imported</string>
+    <string name="browser_cookie_import_failed">Could not import cookies: %1$s</string>
     <string name="browser_find_in_page">Find in page</string>
     <string name="browser_find_hint">Search text</string>
     <string name="browser_find_prev">Previous</string>
@@ -409,4 +461,102 @@
     <string name="all_files_access_prompt_title">Direct downloads</string>
     <string name="all_files_access_prompt_message">aria2 can write directly to the folder you choose if Download Navi has all files access. Without it, downloads go to a temporary folder and are moved afterwards. You can grant it now or later in Settings > Storage.</string>
     <string name="open_settings">Open settings</string>
+
+    <!-- Telegram -->
+    <string name="telegram">Telegram</string>
+    <string name="telegram_login_title">Sign in to Telegram</string>
+    <string name="telegram_login_summary">Use your own Telegram account. The session is stored only on this device.</string>
+    <string name="telegram_api_id">API ID</string>
+    <string name="telegram_api_hash">API hash</string>
+    <string name="telegram_phone">Phone number</string>
+    <string name="telegram_code">Login code</string>
+    <string name="telegram_password">Two-step password</string>
+    <string name="telegram_save_credentials">Save and continue</string>
+    <string name="telegram_send_code">Send code</string>
+    <string name="telegram_verify_code">Verify code</string>
+    <string name="telegram_sign_in">Sign in</string>
+
+    <string name="telegram_export_session">Export session</string>
+    <string name="telegram_import_session">Import session</string>
+    <string name="telegram_session_passphrase">Session passphrase</string>
+    <string name="telegram_session_passphrase_help">The backup is encrypted. Use the same passphrase to import it later.</string>
+    <string name="telegram_session_passphrase_required">Enter a passphrase</string>
+    <string name="telegram_session_export_ok">Session exported</string>
+    <string name="telegram_session_import_ok">Session imported</string>
+    <string name="telegram_session_failed">Session error: %1$s</string>
+    <string name="telegram_session_no_picker">No file picker available</string>
+
+    <string name="telegram_logout">Log out</string>
+    <string name="telegram_refresh">Refresh</string>
+    <string name="telegram_chats">Chats</string>
+    <string name="telegram_messages">Messages</string>
+    <string name="telegram_back">Back to chats</string>
+    <string name="telegram_no_chats">No chats found</string>
+    <string name="telegram_no_messages">No messages</string>
+    <string name="telegram_loading">Loading…</string>
+    <string name="telegram_connect">Connecting…</string>
+    <string name="telegram_download">Download</string>
+    <string name="telegram_download_aria2">Download with aria2</string>
+    <string name="telegram_open_in_telegram">Open in Telegram</string>
+    <string name="telegram_download_started">Download added: %1$s</string>
+    <string name="telegram_download_failed">Download failed: %1$s</string>
+    <string name="telegram_not_savable">This message cannot be saved</string>
+    <string name="telegram_missing_storage">Choose a download folder first</string>
+    <string name="telegram_credentials_required">Enter your API ID and API hash from my.telegram.org</string>
+    <string name="telegram_phone_required">Enter your phone number</string>
+    <string name="telegram_code_required">Enter the login code</string>
+    <string name="telegram_password_required">Enter your two-step password</string>
+    <string name="telegram_logout_confirm">Log out of Telegram and delete the local session?</string>
+    <string name="telegram_logout_done">Logged out</string>
+    <string name="telegram_unknown">Unknown</string>
+    <string name="telegram_photo">Photo</string>
+    <string name="telegram_video">Video</string>
+    <string name="telegram_audio">Audio</string>
+    <string name="telegram_document">Document</string>
+    <string name="telegram_sticker">Sticker</string>
+    <string name="telegram_link">Link</string>
+    <string name="telegram_message_from">From %1$s</string>
+
+    <!-- Telegram tabs, search and message ID -->
+    <string name="telegram_tab_all">All</string>
+    <string name="telegram_tab_private">Private</string>
+    <string name="telegram_tab_channels">Channels</string>
+    <string name="telegram_tab_groups">Groups</string>
+    <string name="telegram_tab_archived">Archived</string>
+    <string name="telegram_tab_bots">Bots</string>
+    <string name="telegram_chat_private">Private</string>
+    <string name="telegram_chat_channel">Channel</string>
+    <string name="telegram_chat_group">Group</string>
+    <string name="telegram_chat_bot">Bot</string>
+    <string name="telegram_chat_secret">Secret chat</string>
+    <string name="telegram_chat">Chat</string>
+    <string name="telegram_chat_archived">Archived</string>
+    <string name="telegram_unread">unread</string>
+    <string name="telegram_search_hint">Search messages, files, photos, videos…</string>
+    <string name="telegram_search">Search</string>
+    <string name="telegram_search_filter">Search filter</string>
+    <string name="telegram_filter_all">All</string>
+    <string name="telegram_filter_files">Files</string>
+    <string name="telegram_filter_photos">Photos</string>
+    <string name="telegram_filter_videos">Videos</string>
+    <string name="telegram_filter_audio">Audio</string>
+    <string name="telegram_search_results">Results for “%1$s”</string>
+    <string name="telegram_search_empty">No results</string>
+    <string name="telegram_by_id">Open chat or message</string>
+    <string name="telegram_chat_reference">Chat ID, @username or t.me link</string>
+    <string name="telegram_message_id_hint">Message ID (optional)</string>
+    <string name="telegram_message_id_help">Chat ID, @username or t.me link. Leave the message ID empty to open the chat; fill it to open a specific message.</string>
+    <string name="telegram_open">Open</string>
+    <string name="telegram_chat_required">Enter a chat ID, @username or t.me link</string>
+    <string name="telegram_chat_not_found">Chat not found</string>
+    <string name="telegram_message_id_required">Enter the message ID</string>
+    <string name="telegram_message_not_found">Message not found</string>
+    <string name="telegram_message_title">Message #%1$s</string>
+    <string-array name="telegram_search_filters">
+        <item>@string/telegram_filter_all</item>
+        <item>@string/telegram_filter_files</item>
+        <item>@string/telegram_filter_photos</item>
+        <item>@string/telegram_filter_videos</item>
+        <item>@string/telegram_filter_audio</item>
+    </string-array>
 </resources>

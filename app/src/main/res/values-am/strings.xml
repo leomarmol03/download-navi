@@ -174,7 +174,6 @@
     <string name="detail_downloaded">ወርዷል</string>
     <!-- downloaded/total (percent) -->
     <string name="detail_downloaded_format">%1$s/%2$s (%3$d%%)</string>
-    <string name="detail_pieces">ቁርጥራጮች</string>
     <string name="detail_date_added">ቀን ታክሏል</string>
     <string name="detail_user_agent">የተጠቃሚ ወኪል</string>
     <string name="detail_md5_hash_sum">MD5</string>

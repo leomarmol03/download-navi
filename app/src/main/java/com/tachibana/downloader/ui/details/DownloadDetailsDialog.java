@@ -374,10 +374,8 @@ public class DownloadDetailsDialog extends DialogFragment
         initParams.unmeteredConnectionsOnly = downloadInfo.unmeteredConnectionsOnly;
         initParams.retry = downloadInfo.retry;
         initParams.replaceFile = true;
-        initParams.numPieces = downloadInfo.getNumPieces();
         initParams.uncompressArchive = downloadInfo.uncompressArchive;
         initParams.mimeType = downloadInfo.mimeType;
-        initParams.engine = downloadInfo.engine;
         initParams.aria2Options = downloadInfo.aria2Options;
 
         Intent i = new Intent(activity, AddDownloadActivity.class);

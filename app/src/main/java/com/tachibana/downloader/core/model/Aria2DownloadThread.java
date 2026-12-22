@@ -23,6 +23,7 @@ import android.content.Context;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.text.TextUtils;
+import android.webkit.CookieManager;
 import android.util.Base64;
 import android.util.Log;
 
@@ -41,6 +42,7 @@ import com.tachibana.downloader.core.model.data.entity.DownloadInfo;
 import com.tachibana.downloader.core.model.data.entity.DownloadPiece;
 import com.tachibana.downloader.core.model.data.entity.Header;
 import com.tachibana.downloader.core.settings.SettingsRepository;
+import com.tachibana.downloader.core.torrent.TorrentTrackers;
 import com.tachibana.downloader.core.storage.DataRepository;
 import com.tachibana.downloader.core.system.FileSystemFacade;
 import com.tachibana.downloader.core.system.StorageUtils;
@@ -78,7 +80,12 @@ class Aria2DownloadThread implements DownloadThread
     private final DataRepository repo;
     private final SettingsRepository pref;
     private final FileSystemFacade fs;
-    private final DownloadThreadImpl.OnBeforeFinishedCallback onBeforeFinishedCallback;
+    private final OnBeforeFinishedCallback onBeforeFinishedCallback;
+
+    interface OnBeforeFinishedCallback {
+        @NonNull
+        DownloadInfo onBeforeFinished(@NonNull DownloadInfo info) throws Throwable;
+    }
 
     private volatile boolean stop;
     private volatile boolean pause;
@@ -99,7 +106,7 @@ class Aria2DownloadThread implements DownloadThread
                         @NonNull DataRepository repo,
                         @NonNull SettingsRepository pref,
                         @NonNull FileSystemFacade fs,
-                        DownloadThreadImpl.OnBeforeFinishedCallback callback)
+                        OnBeforeFinishedCallback callback)
     {
         this.appContext = appContext.getApplicationContext();
         this.id = id;
@@ -131,7 +138,7 @@ class Aria2DownloadThread implements DownloadThread
     }
 
     @Override
-    public DownloadResult call()
+    public DownloadResult call() throws Exception
     {
         running = true;
         Aria2Daemon daemon = Aria2Daemon.getInstance(appContext);
@@ -150,7 +157,8 @@ class Aria2DownloadThread implements DownloadThread
                 return new DownloadResult(id, DownloadResult.Status.STOPPED);
             }
 
-            info.statusCode = StatusCode.STATUS_RUNNING;
+            torrentLike = TorrentUtils.isTorrentLike(info.url);
+            info.statusCode = torrentLike ? StatusCode.STATUS_FETCH_METADATA : StatusCode.STATUS_RUNNING;
             info.statusMsg = null;
             writeInfo();
             AppLog.i(TAG, "status -> RUNNING id=" + id);
@@ -161,7 +169,6 @@ class Aria2DownloadThread implements DownloadThread
             if (!tmpDir.exists() && !tmpDir.mkdirs())
                 throw new IOException("Unable to create " + tmpDir);
 
-            torrentLike = TorrentUtils.isTorrentLike(info.url);
             File directDir = StorageUtils.resolveRealDir(appContext, info.dirPath);
             if (directDir != null && !directDir.exists() && !directDir.mkdirs())
                 directDir = null;
@@ -171,6 +178,26 @@ class Aria2DownloadThread implements DownloadThread
             AppLog.i(TAG, "target id=" + id + " direct=" + directMode +
                     " dir=" + downloadDir + " out=" + outFile.getName() +
                     " torrent=" + torrentLike);
+
+            /*
+             * Native-engine partial files are not guaranteed to be contiguous.
+             * Drop them before aria2 resumes, otherwise aria2 would treat holes as data.
+             */
+            boolean legacy = info.engine != DownloadInfo.ENGINE_ARIA2;
+            if (legacy) {
+                AppLog.i(TAG, "migrating legacy download id=" + id);
+                if (outFile.exists() && !outFile.isDirectory())
+                    outFile.delete();
+                //noinspection ResultOfMethodCallIgnored
+                new File(outFile.getAbsolutePath() + ".aria2").delete();
+                info.engine = DownloadInfo.ENGINE_ARIA2;
+            }
+            if (info.getNumPieces() != 1) {
+                info.setNumPieces(1);
+                repo.updateInfo(info, false, true);
+            } else if (legacy) {
+                repo.updateInfo(info, false, true);
+            }
 
             piece = repo.getPiece(0, id);
             if (piece != null) {
@@ -275,8 +302,13 @@ class Aria2DownloadThread implements DownloadThread
                     lastState = state;
                 }
 
-                if (total > 0)
+                if (total > 0) {
                     info.totalBytes = total;
+                    if (info.statusCode == StatusCode.STATUS_FETCH_METADATA) {
+                        info.statusCode = StatusCode.STATUS_RUNNING;
+                        writeInfo();
+                    }
+                }
                 updatePiece(completed, speed, connections, total);
 
                 long now = System.currentTimeMillis();
@@ -314,6 +346,13 @@ class Aria2DownloadThread implements DownloadThread
 
         } catch (Throwable t) {
             AppLog.e(TAG, "error id=" + id, t);
+            if (t instanceof MoveException || t instanceof UncompressArchiveException) {
+                cleanupAfterFinalizeFailure();
+                info.statusCode = StatusCode.STATUS_UNKNOWN_ERROR;
+                info.statusMsg = t.getMessage();
+                writeInfo();
+                throw (Exception)t;
+            }
             handleError(t);
             return new DownloadResult(id, DownloadResult.Status.FINISHED);
 
@@ -412,9 +451,13 @@ class Aria2DownloadThread implements DownloadThread
         AppLog.i(TAG, "finish id=" + id + " file=" + file + " size=" + file.length() +
                 " direct=" + directMode);
 
-        if (!file.isDirectory() && info.totalBytes > 0 && file.length() != info.totalBytes)
-            throw new IOException("File size mismatch (" + file.length() +
-                    " != " + info.totalBytes + ")");
+        if (!file.isDirectory()) {
+            if (info.totalBytes > 0 && file.length() != info.totalBytes)
+                throw new IOException("File size mismatch (" + file.length() +
+                        " != " + info.totalBytes + ")");
+            if (info.totalBytes <= 0)
+                info.totalBytes = file.length();
+        }
 
         if (!directMode) {
             if (file.isDirectory())
@@ -438,12 +481,10 @@ class Aria2DownloadThread implements DownloadThread
             AppLog.i(TAG, "skip move/uncompress callback for directory id=" + id);
         }
 
-        if (directMode) {
-            File scan = finalOutputFile();
-            if (scan == null || !scan.exists())
-                scan = file;
-            scanMedia(scan);
-        }
+        File scan = finalOutputFile();
+        if (scan == null || !scan.exists())
+            scan = file;
+        scanMedia(scan);
 
         writeInfo();
         updatePieceStatus(info.statusCode, null);
@@ -591,12 +632,15 @@ class Aria2DownloadThread implements DownloadThread
         json.put("dir", downloadDir.getAbsolutePath());
         if (!torrentLike)
             json.put("out", outFile.getName());
-        json.put("max-tries", String.valueOf(Math.max(1, pref.maxDownloadRetries())));
+        json.put("max-tries", String.valueOf(info.retry ?
+                Math.max(1, pref.maxDownloadRetries()) : 1));
 
         if (!TextUtils.isEmpty(info.userAgent))
             json.put("user-agent", info.userAgent);
 
         JSONArray headers = new JSONArray();
+        boolean hasCookie = false;
+        String referer = null;
         List<Header> stored = repo.getHeadersById(id);
         if (stored != null) {
             for (Header header : stored) {
@@ -604,11 +648,36 @@ class Aria2DownloadThread implements DownloadThread
                     continue;
                 if ("ETag".equalsIgnoreCase(header.name))
                     continue;
+                if ("Cookie".equalsIgnoreCase(header.name))
+                    hasCookie = true;
+                if ("Referer".equalsIgnoreCase(header.name))
+                    referer = header.value;
                 headers.put(header.name + ": " + header.value);
+            }
+        }
+        if (!hasCookie && !torrentLike) {
+            try {
+                String cookie = CookieManager.getInstance().getCookie(info.url);
+                if (TextUtils.isEmpty(cookie) && !TextUtils.isEmpty(referer))
+                    cookie = CookieManager.getInstance().getCookie(referer);
+                if (!TextUtils.isEmpty(cookie))
+                    headers.put("Cookie: " + cookie);
+            } catch (Exception ignored) {
+                /* No WebView cookies available */
             }
         }
         if (headers.length() > 0)
             json.put("header", headers);
+
+        if (torrentLike) {
+            json.put("bt-tracker", TorrentTrackers.merge(json.optString("bt-tracker", "")));
+            json.put("bt-tracker-connect-timeout", "10");
+            json.put("bt-tracker-timeout", "10");
+            json.put("bt-enable-lpd", "true");
+            json.put("enable-dht", "true");
+            json.put("enable-peer-exchange", "true");
+            json.put("bt-max-peers", "100");
+        }
 
         if (!TextUtils.isEmpty(info.checksum)) {
             String checksum = info.checksum.trim();
@@ -734,7 +803,7 @@ class Aria2DownloadThread implements DownloadThread
 
     private void safeForceRemove(Aria2Client client)
     {
-        if (gid == null)
+        if (client == null || gid == null)
             return;
         try {
             client.forceRemove(gid);
@@ -745,7 +814,7 @@ class Aria2DownloadThread implements DownloadThread
 
     private void safeRemoveDownloadResult(Aria2Client client, String gid)
     {
-        if (gid == null)
+        if (client == null || gid == null)
             return;
         try {
             client.removeDownloadResult(gid);
@@ -809,15 +878,19 @@ class Aria2DownloadThread implements DownloadThread
 
     private void deleteTmp()
     {
-        if (tmpDir == null)
-            return;
-        File[] files = tmpDir.listFiles();
-        if (files != null) {
-            for (File f : files)
-                //noinspection ResultOfMethodCallIgnored
-                f.delete();
+        if (tmpDir != null)
+            deleteRecursive(tmpDir);
+    }
+
+    private void cleanupAfterFinalizeFailure()
+    {
+        Aria2Daemon daemon = Aria2Daemon.getInstance(appContext);
+        daemon.removeGid(id);
+        try {
+            safeRemoveDownloadResult(daemon.getClient(), gid);
+        } catch (Exception e) {
+            /* The daemon may already be gone */
         }
-        //noinspection ResultOfMethodCallIgnored
-        tmpDir.delete();
+        deleteTmp();
     }
 }
